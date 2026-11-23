@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "598705175846",
+    "project_id": "kizzpay-9c9cc",
+    "storage_bucket": "kizzpay-9c9cc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:598705175846:android:b137e5ba417232b962d5e7",
+        "android_client_info": {
+          "package_name": "com.example.sign_in"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB5roHNIDLybvjCyh6LKqMC6Auwdc6duWo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
