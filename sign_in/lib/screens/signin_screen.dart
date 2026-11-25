@@ -4,6 +4,7 @@ import 'package:sign_in/screens/home_screen.dart';
 import 'package:sign_in/screens/signup_screen.dart';
 import 'package:sign_in/utils/color_utils.dart';
 import 'package:sign_in/reusable_widgets/reusable_widget.dart';
+import 'package:sign_in/utils/auth_errors.dart';
 
 class SigninScreen extends StatefulWidget {
   const SigninScreen({super.key});
@@ -68,11 +69,16 @@ class _SigninScreenState extends State<SigninScreen> {
       MaterialPageRoute(builder: (context) => const HomeScreen()),
     );
   } on FirebaseAuthException catch (e) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(e.message ?? 'Login failed')),
-    );
-  }
+  if (!mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(authErrorMessage(e.code))),
+  );
+} catch (e) {
+  if (!mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Something went wrong. Please try again.')),
+  );
+}
 }),
 
                     signupOption()

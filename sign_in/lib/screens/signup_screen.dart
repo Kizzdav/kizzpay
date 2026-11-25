@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
   import 'package:sign_in/screens/home_screen.dart';
 import 'package:sign_in/reusable_widgets/reusable_widget.dart';
 import 'package:sign_in/utils/color_utils.dart';
+import 'package:sign_in/utils/auth_errors.dart';
 
 
 class SignupScreen extends StatefulWidget {
@@ -79,11 +80,16 @@ body: Container(
       MaterialPageRoute(builder: (context) => const HomeScreen()),
     );
   } on FirebaseAuthException catch (e) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(e.message ?? 'Sign up failed')),
-    );
-  }
+  if (!mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(authErrorMessage(e.code))),
+  );
+} catch (e) {
+  if (!mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Something went wrong. Please try again.')),
+  );
+}
 }),
 
           // your fields and button go here

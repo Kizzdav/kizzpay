@@ -1,14 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sign_in/reusable_widgets/network_selector.dart';
+import 'package:sign_in/reusable_widgets/service_widgets.dart';
 import 'package:sign_in/utils/app_colors.dart';
-
-class _Network {
-  final String name;
-  final Color color;
-  final String logo;
-
-  const _Network(this.name, this.color, this.logo);
-}
 
 class _Plan {
   final String size;
@@ -29,13 +23,6 @@ class _DataScreenState extends State<DataScreen> {
   final TextEditingController _phoneController = TextEditingController();
   int _selectedNetwork = 0;
   int? _selectedPlan;
-
-  final List<_Network> _networks = const [
-    _Network('MTN', Color(0xFFFFC107), 'assets/images/mtn.png'),
-    _Network('Airtel', Color(0xFFE53935), 'assets/images/airtel.png'),
-    _Network('Glo', Color(0xFF2EAD4B), 'assets/images/glo.png'),
-    _Network('9mobile', Color(0xFF0B6B30), 'assets/images/9mobile.png'),
-  ];
 
   // Sample plans only. Real plans and prices come from your VTU provider.
   final Map<String, List<_Plan>> _plans = const {
@@ -65,7 +52,10 @@ class _DataScreenState extends State<DataScreen> {
     ],
   };
 
-  List<_Plan> get _currentPlans => _plans[_networks[_selectedNetwork].name]!;
+  List<_Plan> get _currentPlans => _plans[kNetworks[_selectedNetwork].name]!;
+
+  bool get _canBuy =>
+      _phoneController.text.length == 11 && _selectedPlan != null;
 
   @override
   void dispose() {
@@ -79,6 +69,23 @@ class _DataScreenState extends State<DataScreen> {
     );
   }
 
+  void _onNetworkChanged(int index) {
+    setState(() {
+      _selectedNetwork = index;
+      _selectedPlan = null;
+    });
+  }
+
+  void _onPhoneChanged(String value) {
+    final detected = detectNetworkIndex(value);
+    setState(() {
+      if (detected != null && detected != _selectedNetwork) {
+        _selectedNetwork = detected;
+        _selectedPlan = null;
+      }
+    });
+  }
+
   void _onContinue() {
     final phone = _phoneController.text.trim();
 
@@ -87,88 +94,22 @@ class _DataScreenState extends State<DataScreen> {
       _showMessage('Enter a valid 11-digit phone number');
       return;
     }
-    if (_selectedPlan == null) {
+    final planIndex = _selectedPlan;
+    if (planIndex == null) {
       _showMessage('Please select a data plan');
       return;
     }
 
-    _showConfirmSheet(phone, _currentPlans[_selectedPlan!]);
-  }
-
-  void _showConfirmSheet(String phone, _Plan plan) {
-    final network = _networks[_selectedNetwork];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Confirm purchase',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: kText,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _summaryRow('Network', network.name),
-              _summaryRow('Phone number', phone),
-              _summaryRow('Data plan', '${plan.size} (${plan.validity})'),
-              _summaryRow('Price', '₦${plan.price}'),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    _showMessage('Demo only: no money was charged yet');
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: kBlue,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: const Text(
-                    'Confirm',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
+    final plan = _currentPlans[planIndex];
+    showConfirmSheet(
+      context,
+      rows: {
+        'Network': kNetworks[_selectedNetwork].name,
+        'Phone number': phone,
+        'Data plan': '${plan.size} (${plan.validity})',
+        'Price': '₦${plan.price}',
       },
-    );
-  }
-
-  Widget _summaryRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(color: Colors.grey.shade600)),
-          Text(
-            value,
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              color: kText,
-            ),
-          ),
-        ],
-      ),
+      onConfirm: () => _showMessage('Demo only: no money was charged yet'),
     );
   }
 
@@ -176,137 +117,63 @@ class _DataScreenState extends State<DataScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: kBg,
-      appBar: AppBar(
-        backgroundColor: kBg,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: kText),
-        title: const Text(
-          'Buy Data',
-          style: TextStyle(color: kText, fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          _label('Select network'),
-          const SizedBox(height: 10),
-          _networkSelector(),
-          const SizedBox(height: 22),
-          _label('Phone number'),
-          const SizedBox(height: 10),
-          _phoneField(),
-          const SizedBox(height: 22),
-          _label('Select data plan'),
-          const SizedBox(height: 10),
-          _planGrid(),
-          const SizedBox(height: 28),
-          _continueButton(),
-        ],
-      ),
-    );
-  }
-
-  Widget _label(String text) {
-    return Text(
-      text,
-      style: const TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w700,
-        color: kText,
-      ),
-    );
-  }
-
-  Widget _networkSelector() {
-    return Row(
-      children: List.generate(_networks.length, (i) {
-        final network = _networks[i];
-        final selected = i == _selectedNetwork;
-        return Expanded(
-          child: GestureDetector(
-            onTap: () {
-              setState(() {
-                _selectedNetwork = i;
-                _selectedPlan = null;
-              });
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: EdgeInsets.only(right: i == _networks.length - 1 ? 0 : 10),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: selected ? kBlue : Colors.transparent,
-                  width: 2,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  ClipOval(
-                    child: Image.asset(
-                      network.logo,
-                      height: 38,
-                      width: 38,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return CircleAvatar(
-                          radius: 19,
-                          backgroundColor: network.color,
-                          child: Text(
-                            network.name[0],
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    network.name,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? kBlue : kText,
-                    ),
-                  ),
-                ],
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          children: [
+            const ServiceHeader(
+              title: 'Buy Data',
+              subtitle: 'Affordable data bundles',
+              icon: Icons.language_rounded,
+            ),
+            const SizedBox(height: 18),
+            const ServiceHero(
+              tag: 'DATA DEALS',
+              title: 'Data Bundles',
+              subtitle: 'Stay connected with plans for every network.',
+              icon: Icons.wifi_rounded,
+            ),
+            const SizedBox(height: 18),
+            SectionCard(
+              icon: Icons.cell_tower_rounded,
+              title: 'Select Network',
+              subtitle: 'Auto-detect works when you type number',
+              child: NetworkSelector(
+                selected: _selectedNetwork,
+                onChanged: _onNetworkChanged,
               ),
             ),
-          ),
-        );
-      }),
-    );
-  }
-
-  Widget _phoneField() {
-    return TextField(
-      controller: _phoneController,
-      keyboardType: TextInputType.phone,
-      inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(11),
-      ],
-      decoration: InputDecoration(
-        hintText: '08012345678',
-        prefixIcon: const Icon(Icons.phone_outlined, color: kBlue),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+            const SizedBox(height: 18),
+            SectionCard(
+              icon: Icons.phone_android_rounded,
+              title: 'Phone Number',
+              subtitle: 'Who should receive the data?',
+              child: TextField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(11),
+                ],
+                onChanged: _onPhoneChanged,
+                decoration:
+                    softFieldDecoration('Phone Number', Icons.phone_android),
+              ),
+            ),
+            const SizedBox(height: 18),
+            SectionCard(
+              icon: Icons.data_usage_rounded,
+              title: 'Choose a Plan',
+              subtitle: 'Plans for ${kNetworks[_selectedNetwork].name}',
+              child: _planGrid(),
+            ),
+            const SizedBox(height: 22),
+            PrimaryButton(
+              label: 'Buy Data',
+              icon: Icons.lock_rounded,
+              onPressed: _canBuy ? _onContinue : null,
+            ),
+          ],
         ),
       ),
     );
@@ -322,7 +189,7 @@ class _DataScreenState extends State<DataScreen> {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 1.7,
+        childAspectRatio: 1.6,
       ),
       itemBuilder: (context, index) {
         final plan = plans[index];
@@ -337,15 +204,8 @@ class _DataScreenState extends State<DataScreen> {
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: selected ? kBlue : Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+              color: selected ? kBlue : kSoft,
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -380,27 +240,6 @@ class _DataScreenState extends State<DataScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _continueButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: _onContinue,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: kBlue,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-        child: const Text(
-          'Continue',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-      ),
     );
   }
 }

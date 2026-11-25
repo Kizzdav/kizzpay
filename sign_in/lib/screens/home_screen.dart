@@ -6,6 +6,10 @@ import 'package:sign_in/utils/app_colors.dart';
 import 'package:sign_in/screens/airtime_screen.dart';
 import 'package:sign_in/screens/data_screen.dart';
 import 'package:sign_in/screens/electricity_screen.dart';
+import 'package:sign_in/screens/cable_tv_screen.dart';
+import 'package:sign_in/screens/foreign_numbers_screen.dart';
+import 'package:sign_in/screens/gift_cards_screen.dart';
+import 'package:sign_in/screens/games_screen.dart';
 
 class _Service {
   final String label;
@@ -65,6 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final List<_Promo> _promos = const [
     _Promo('assets/images/kizzpay Bonus Rewards promo1.png'),
     _Promo('assets/images/kizzpay Gift Cards promo2.png'),
+    _Promo('assets/images/kizzpay Foreign promo3.png'),
     
   ];
     final PageController _promoController = PageController();
@@ -437,8 +442,16 @@ class _HomeScreenState extends State<HomeScreen> {
               page = const AirtimeScreen();
             } else if (service.label == 'Data') {
               page = const DataScreen();
-            } else if (service.label == 'Electricity') {
+                          } else if (service.label == 'Electricity') {
               page = const ElectricityScreen();
+                       } else if (service.label == 'Cable TV') {
+              page = const CableTvScreen();
+                        } else if (service.label == 'Foreign\nNumbers') {
+              page = const ForeignNumbersScreen();
+                       } else if (service.label == 'Gift Cards') {
+              page = const GiftCardsScreen();
+            } else if (service.label == 'Games') {
+              page = const GamesScreen();
             }
             if (page == null) return;
             final screen = page;
@@ -487,7 +500,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       children: [
         SizedBox(
-          height: 200,
+          height: 220,
           child: PageView.builder(
             controller: _promoController,
             itemCount: _promos.length,

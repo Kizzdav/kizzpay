@@ -322,3 +322,187 @@ InputDecoration softFieldDecoration(String hint, IconData icon) {
     ),
   );
 }
+// 6. The confirmation panel that slides up from the bottom
+void showConfirmSheet(
+  BuildContext context, {
+  required Map<String, String> rows,
+  required VoidCallback onConfirm,
+  String title = 'Confirm purchase',
+}) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (sheetContext) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+                        Text(
+              title,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: kText,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...rows.entries.map((e) => _summaryRow(e.key, e.value)),
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: 'Confirm',
+              icon: Icons.lock_rounded,
+              onPressed: () {
+                Navigator.pop(sheetContext);
+                onConfirm();
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+Widget _summaryRow(String label, String value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(color: Colors.grey.shade600)),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w700, color: kText),
+        ),
+      ],
+    ),
+  );
+}
+// 7. A tappable row that opens a picker (like a dropdown)
+class SelectRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const SelectRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: kSoft,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            Container(
+              height: 46,
+              width: 46,
+              decoration: BoxDecoration(
+                color: kBlue.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: kBlue),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: kText,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.grey),
+            const SizedBox(width: 6),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// 8. The list that slides up when a SelectRow is tapped
+void showOptionSheet(
+  BuildContext context, {
+  required String title,
+  required List<String> options,
+  required int selected,
+  required IconData icon,
+  required ValueChanged<int> onSelected,
+}) {
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.white,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (sheetContext) {
+      return SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: kText,
+                ),
+              ),
+            ),
+            ...List.generate(options.length, (i) {
+              return ListTile(
+                leading: Icon(icon, color: kBlue),
+                title: Text(
+                  options[i],
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: kText,
+                  ),
+                ),
+                trailing: i == selected
+                    ? const Icon(Icons.check_circle_rounded, color: kBlue)
+                    : null,
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  onSelected(i);
+                },
+              );
+            }),
+          ],
+        ),
+      );
+    },
+  );
+}
