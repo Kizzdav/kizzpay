@@ -1,0 +1,50 @@
+name: sign_in
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.10.8
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^5.1.0
+  firebase_auth: ^7.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/kizzpay.png
+    - assets/images/kizzpayk.png
+    - assets/images/kizzpay_logo_transparent.png
+    - assets/images/kizzpay Bonus Rewards promo1.png
+    - assets/images/kizzpay Gift Cards promo2.png
+    - assets/images/kizzpay Foreign promo3.png
+    - assets/images/wallet_card.png
+    - assets/images/mtn.png
+    - assets/images/glo.png
+    - assets/images/9mobile.png
+    - assets/images/airtel.png
+    - assets/images/gc_amazon.png
+    - assets/images/gc_google_play.png
+    - assets/images/gc_itunes.png
+    - assets/images/gc_netflix.png
+    - assets/images/gc_steam.png
+    - assets/images/gc_xbox.png
+    - assets/images/game_codm.png
+    - assets/images/game_freefire.png
+    - assets/images/game_pubg.png
+    - assets/images/game_mlbb.png
+    - assets/images/game_genshin.png
+    - assets/images/game_eafc.png
+    - assets/images/game_roblox.png
+    - assets/images/game_coc.png
+    
+  
