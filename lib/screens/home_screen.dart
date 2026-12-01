@@ -46,10 +46,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _promoTimer;
 
   final List<_Promo> _promos = const [
-    _Promo('assets/images/kizzpay Bonus Rewards promo1.png'),
-    _Promo('assets/images/kizzPay Gift Cards promo2.png'),
-    _Promo('assets/images/kizzPay Foreign promo3.png'),
-  ];
+  _Promo('assets/images/kizzpay Bonus Rewards promo1.png'),
+  _Promo('assets/images/kizzpay Gift Cards promo2.png'),
+  _Promo('assets/images/kizzpay Foreign promo3.png'),
+];
 
   @override
   void initState() {
