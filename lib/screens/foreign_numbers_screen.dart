@@ -144,7 +144,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
   }) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: cCard,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -164,10 +164,10 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: kText,
+                        color: cText,
                       ),
                     ),
                   ),
@@ -182,10 +182,10 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
                         leading: items[i].leading,
                         title: Text(
                           items[i].label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
-                            color: kText,
+                            color: cText,
                           ),
                         ),
                         onTap: () {
@@ -252,19 +252,19 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             _topBar(),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'Foreign Numbers',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
-                color: kText,
+                color: cText,
               ),
             ),
             const SizedBox(height: 14),
@@ -306,14 +306,14 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
             height: 48,
             width: 48,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cCard,
               borderRadius: BorderRadius.circular(16),
               boxShadow: cardShadow(),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.arrow_back_ios_new_rounded,
               size: 18,
-              color: kText,
+              color: cText,
             ),
           ),
         ),
@@ -338,7 +338,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: kSoft,
+        color: cSoft,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
@@ -411,7 +411,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
           //     _tab == 0
           //         ? 'Watch tutorials on how to buy One-Time numbers'
           //         : 'Watch tutorials on how to rent numbers',
-          //     style: const TextStyle(fontSize: 13, color: kText),
+          //     style: const TextStyle(fontSize: 13, color: cText),
           //   ),
   //         // ),
   //       ],
@@ -423,7 +423,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(28),
         boxShadow: cardShadow(),
       ),
@@ -436,10 +436,10 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
       padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
-          color: kText,
+          color: cText,
         ),
       ),
     );
@@ -454,12 +454,12 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Place Order',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: kText,
+              color: cText,
             ),
           ),
           const SizedBox(height: 14),
@@ -503,12 +503,12 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Place Rental Order',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: kText,
+              color: cText,
             ),
           ),
           _label('Country'),
@@ -549,7 +549,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            color: selected ? kSoft : Colors.white,
+            color: selected ? cSoft : cCard,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected ? kBlue : kBlue.withValues(alpha: 0.15),
@@ -571,7 +571,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
                 label,
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: selected ? kBlue : kText,
+                  color: selected ? kBlue : cText,
                 ),
               ),
             ],
@@ -592,7 +592,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cCard,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: kBlue.withValues(alpha: 0.25)),
         ),
@@ -608,11 +608,11 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: value == null ? FontWeight.w400 : FontWeight.w700,
-                  color: value == null ? Colors.grey.shade500 : kText,
+                  color: value == null ? Colors.grey.shade500 : cText,
                 ),
               ),
             ),
-            const Icon(Icons.keyboard_arrow_down_rounded, color: kText),
+            Icon(Icons.keyboard_arrow_down_rounded, color: cText),
           ],
         ),
       ),
@@ -625,7 +625,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
       width: 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: kSoft,
+        color: cSoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(flag, style: const TextStyle(fontSize: 22)),
@@ -649,7 +649,7 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: kSoft,
+        color: cSoft,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -659,12 +659,12 @@ class _ForeignNumbersScreenState extends State<ForeignNumbersScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(e.key, style: const TextStyle(color: kText)),
+                Text(e.key, style: TextStyle(color: cText)),
                 Text(
                   e.value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: kText,
+                    color: cText,
                   ),
                 ),
               ],

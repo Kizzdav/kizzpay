@@ -107,7 +107,7 @@ class _KycScreenState extends State<KycScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: cCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -124,7 +124,7 @@ class _KycScreenState extends State<KycScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: cCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -135,7 +135,7 @@ class _KycScreenState extends State<KycScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ValueListenableBuilder<int>(
           valueListenable: KycService.tier,
@@ -282,7 +282,7 @@ class _KycScreenState extends State<KycScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: kSoft,
+        color: cSoft,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -298,9 +298,9 @@ class _KycScreenState extends State<KycScreen> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: kText,
+                        color: cText,
                       ),
                     ),
                     Text(
@@ -568,12 +568,12 @@ class _PhoneSheetState extends State<_PhoneSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Verify phone number',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: kText,
+              color: cText,
             ),
           ),
           const SizedBox(height: 6),
@@ -714,10 +714,10 @@ class _IdSheetState extends State<_IdSheet> {
         children: [
           Text(
             'Verify your $_name',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: kText,
+              color: cText,
             ),
           ),
           const SizedBox(height: 6),
@@ -748,7 +748,7 @@ class _IdSheetState extends State<_IdSheet> {
                   _hidden
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
-                  color: kText,
+                  color: cText,
                 ),
                 onPressed: () {
                   setState(() {
@@ -792,4 +792,5 @@ class _IdSheetState extends State<_IdSheet> {
       ),
     );
   }
+  
 }

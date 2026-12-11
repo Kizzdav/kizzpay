@@ -36,12 +36,12 @@ class _HistoryTabState extends State<HistoryTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'History',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
-                  color: kText,
+                  color: cText,
                 ),
               ),
               const SizedBox(height: 14),
@@ -100,7 +100,7 @@ class _HistoryTabState extends State<HistoryTab> {
             margin: const EdgeInsets.only(right: 10),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: selected ? kBlue : kSoft,
+              color: selected ? kBlue : cSoft,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
@@ -158,7 +158,7 @@ class _HistoryTabState extends State<HistoryTab> {
   Widget _card(List<TxnItem> group) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(18),
         boxShadow: cardShadow(),
       ),

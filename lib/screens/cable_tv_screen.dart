@@ -157,7 +157,7 @@ class _CableTvScreenState extends State<CableTvScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -295,9 +295,9 @@ class _CableTvScreenState extends State<CableTvScreen> {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: kText,
+                color: cText,
               ),
             ),
           ),
@@ -335,7 +335,7 @@ class _CableTvScreenState extends State<CableTvScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: selected ? kSoft : Colors.white,
+          color: selected ? cSoft : cCard,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: selected ? kBlue : kBlue.withValues(alpha: 0.12),
@@ -354,7 +354,7 @@ class _CableTvScreenState extends State<CableTvScreen> {
                   width: 36,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: kSoft,
+                      color: cSoft,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(Icons.tv_rounded, color: kBlue, size: 20),
@@ -372,10 +372,10 @@ class _CableTvScreenState extends State<CableTvScreen> {
               package.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
-                color: kText,
+                color: cText,
               ),
             ),
             Row(
@@ -385,7 +385,7 @@ class _CableTvScreenState extends State<CableTvScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 7),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: kSoft,
+                      color: cSoft,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(

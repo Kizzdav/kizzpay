@@ -18,12 +18,12 @@ class ServicesTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
-        const Text(
+        Text(
           'Services',
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w800,
-            color: kText,
+            color: cText,
           ),
         ),
         const SizedBox(height: 4),

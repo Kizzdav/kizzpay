@@ -188,8 +188,17 @@ class _PinPageState extends State<PinPage> {
 
   @override
   Widget build(BuildContext context) {
+    var container = Container(
+                height: 64,
+                width: 64,
+                decoration: BoxDecoration(
+                  color: cSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.lock_rounded, color: kBlue, size: 30),
+              );
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
@@ -199,29 +208,21 @@ class _PinPageState extends State<PinPage> {
                 alignment: Alignment.centerLeft,
                 child: IconButton(
                   onPressed: () => Navigator.pop(context, false),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.arrow_back_ios_new_rounded,
-                    color: kText,
+                    color: cText,
                   ),
                 ),
               ),
               const Spacer(),
-              Container(
-                height: 64,
-                width: 64,
-                decoration: const BoxDecoration(
-                  color: kSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.lock_rounded, color: kBlue, size: 30),
-              ),
+              container,
               const SizedBox(height: 16),
               Text(
                 _confirming ? 'Confirm your PIN' : widget.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: kText,
+                  color: cText,
                 ),
               ),
               const SizedBox(height: 4),
@@ -291,7 +292,7 @@ class _PinPageState extends State<PinPage> {
             _digit('0'),
             _keyShell(
               onTap: _back,
-              child: const Icon(Icons.backspace_outlined, color: kText),
+              child: Icon(Icons.backspace_outlined, color: cText),
             ),
           ],
         ),
@@ -304,10 +305,10 @@ class _PinPageState extends State<PinPage> {
       onTap: () => _add(d),
       child: Text(
         d,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 26,
           fontWeight: FontWeight.w700,
-          color: kText,
+          color: cText,
         ),
       ),
     );
@@ -321,8 +322,8 @@ class _PinPageState extends State<PinPage> {
         width: 72,
         margin: const EdgeInsets.symmetric(vertical: 6),
         alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: kSoft,
+        decoration: BoxDecoration(
+          color: cSoft,
           shape: BoxShape.circle,
         ),
         child: child,

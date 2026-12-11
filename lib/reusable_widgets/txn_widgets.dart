@@ -89,10 +89,10 @@ class TxnRow extends StatelessWidget {
                     item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: kText,
+                      color: cText,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -118,7 +118,7 @@ class TxnRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: credit ? Colors.green.shade700 : kText,
+                    color: credit ? Colors.green.shade700 : cText,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -157,7 +157,7 @@ class TxnRow extends StatelessWidget {
 void showTxnDetails(BuildContext context, TxnItem item) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: cCard,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -170,12 +170,12 @@ void showTxnDetails(BuildContext context, TxnItem item) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Transaction details',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: kText,
+                  color: cText,
                 ),
               ),
               const SizedBox(height: 16),
@@ -200,9 +200,9 @@ void showTxnDetails(BuildContext context, TxnItem item) {
                           item.reference.length > 12
                               ? '${item.reference.substring(0, 12)}...'
                               : item.reference,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: kText,
+                            color: cText,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -246,7 +246,7 @@ Widget _detail(String label, String value) {
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: const TextStyle(fontWeight: FontWeight.w700, color: kText),
+            style: TextStyle(fontWeight: FontWeight.w700, color: cText),
           ),
         ),
       ],

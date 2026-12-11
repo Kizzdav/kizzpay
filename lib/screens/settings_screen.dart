@@ -1,18 +1,70 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:sign_in/reusable_widgets/service_widgets.dart';
+import 'package:sign_in/screens/feedback_screen.dart';
+import 'package:sign_in/screens/home_screen.dart';
+import 'package:sign_in/screens/login_settings_screen.dart';
 import 'package:sign_in/screens/payment_security_screen.dart';
+import 'package:sign_in/screens/profile_screen.dart';
+import 'package:sign_in/screens/referral_screen.dart';
 import 'package:sign_in/screens/signin_screen.dart';
 import 'package:sign_in/utils/app_colors.dart';
-import 'package:sign_in/screens/profile_screen.dart';
-import 'package:sign_in/screens/login_settings_screen.dart';
+import 'package:sign_in/utils/theme_controller.dart';
 
 class SettingsTab extends StatelessWidget {
   const SettingsTab({super.key});
 
-  void _soon(BuildContext context, String name) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$name is coming soon')),
+  void _pickTheme(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: cCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) {
+        Widget option(String label, IconData icon, ThemeMode value) {
+          final selected = ThemeController.mode.value == value;
+          return ListTile(
+            leading: Icon(icon, color: kBlue),
+            title: Text(
+              label,
+              style: TextStyle(fontWeight: FontWeight.w700, color: cText),
+            ),
+            trailing: selected
+                ? const Icon(Icons.check_circle_rounded, color: kBlue)
+                : null,
+            onTap: () async {
+              Navigator.pop(sheetContext);
+              await ThemeController.set(value);
+              if (!context.mounted) return;
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const HomeScreen(initialTab: 4),
+                ),
+                (route) => false,
+              );
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              option('Light', Icons.light_mode_rounded, ThemeMode.light),
+              option('Dark', Icons.dark_mode_rounded, ThemeMode.dark),
+              option(
+                'System default',
+                Icons.phone_android_rounded,
+                ThemeMode.system,
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -20,18 +72,19 @@ class SettingsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     final shown = user?.displayName?.trim() ?? '';
-    final name = shown.isNotEmpty ? shown : (user?.email?.split('@').first ?? 'User');
+    final name =
+        shown.isNotEmpty ? shown : (user?.email?.split('@').first ?? 'User');
     final email = user?.email ?? '';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       children: [
-        const Text(
+        Text(
           'Settings',
           style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w800,
-            color: kText,
+            color: cText,
           ),
         ),
         const SizedBox(height: 18),
@@ -41,19 +94,18 @@ class SettingsTab extends StatelessWidget {
           icon: Icons.person_rounded,
           title: 'My Profile',
           subtitle: 'View and update your account details',
-                    onTap: () {
+          onTap: () {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const ProfileScreen()),
             );
           },
         ),
-
         _row(
           icon: Icons.lock_rounded,
           title: 'Login Settings',
           subtitle: 'Password, security and saved login',
-                    onTap: () {
+          onTap: () {
             Navigator.push(
               context,
               MaterialPageRoute(
@@ -76,16 +128,32 @@ class SettingsTab extends StatelessWidget {
           },
         ),
         _row(
+          icon: Icons.card_giftcard_rounded,
+          title: 'Refer & Earn',
+          subtitle: 'Invite friends with your code',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ReferralScreen()),
+            );
+          },
+        ),
+        _row(
           icon: Icons.dark_mode_rounded,
           title: 'Theme',
-          subtitle: 'Change app appearance',
-          onTap: () => _soon(context, 'Theme'),
+          subtitle: 'Light, dark or system default',
+          onTap: () => _pickTheme(context),
         ),
         _row(
           icon: Icons.rate_review_rounded,
           title: 'Suggestion / Feedback',
           subtitle: 'Tell us what to improve',
-          onTap: () => _soon(context, 'Feedback'),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const FeedbackScreen()),
+            );
+          },
         ),
         _row(
           icon: Icons.logout_rounded,
@@ -109,7 +177,7 @@ class SettingsTab extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(26),
         boxShadow: cardShadow(),
       ),
@@ -132,12 +200,12 @@ class SettingsTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Account Settings',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: kText,
+                    color: cText,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -145,7 +213,7 @@ class SettingsTab extends StatelessWidget {
                   email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.grey.shade600),
+                  style: TextStyle(color: _muted),
                 ),
               ],
             ),
@@ -154,6 +222,8 @@ class SettingsTab extends StatelessWidget {
       ),
     );
   }
+
+  Color get _muted => isDarkMode ? Colors.white60 : Colors.grey.shade600;
 
   Widget _row({
     required IconData icon,
@@ -169,7 +239,7 @@ class SettingsTab extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cCard,
           borderRadius: BorderRadius.circular(22),
           boxShadow: cardShadow(),
         ),
@@ -179,7 +249,7 @@ class SettingsTab extends StatelessWidget {
               height: 48,
               width: 48,
               decoration: BoxDecoration(
-                color: danger ? const Color(0xFFFFE9E9) : kSoft,
+                color: danger ? const Color(0xFFFFE9E9) : cSoft,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(icon, color: accent),
@@ -194,18 +264,18 @@ class SettingsTab extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: danger ? accent : kText,
+                      color: danger ? accent : cText,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: _muted),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: Colors.grey.shade500),
+            Icon(Icons.chevron_right_rounded, color: _muted),
           ],
         ),
       ),

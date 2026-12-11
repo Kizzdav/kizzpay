@@ -28,7 +28,7 @@ class LoginSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -81,7 +81,7 @@ class LoginSettingsScreen extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cCard,
           borderRadius: BorderRadius.circular(22),
           boxShadow: cardShadow(),
         ),
@@ -91,7 +91,7 @@ class LoginSettingsScreen extends StatelessWidget {
               height: 48,
               width: 48,
               decoration: BoxDecoration(
-                color: kSoft,
+                color: cSoft,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(icon, color: kBlue),
@@ -103,10 +103,10 @@ class LoginSettingsScreen extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: kText,
+                      color: cText,
                     ),
                   ),
                   const SizedBox(height: 2),

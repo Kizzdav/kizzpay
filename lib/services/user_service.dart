@@ -49,13 +49,26 @@ class UserService {
   }
 
   static Future<void> createProfile(User user, String name) async {
-    await _doc(user.uid).set({
-      'name': name,
-      'email': user.email,
-      'balanceKobo': 0,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-  }
+  final userRef = _doc(user.uid);
+  final batch = _db.batch();
+
+  batch.set(userRef, {
+    'name': name,
+    'email': user.email,
+    'balanceKobo': 0,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+
+  batch.set(userRef.collection('wallets').doc('NGN'), {
+    'currency': 'NGN',
+    'balanceKobo': 0,
+    'availableKobo': 0,
+    'pendingKobo': 0,
+    'status': 'active',
+  });
+
+  await batch.commit();
+}
 
   static Future<void> ensureProfile(User user) async {
     final snap = await _doc(user.uid).get();

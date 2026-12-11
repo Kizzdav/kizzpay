@@ -70,7 +70,7 @@ class NetworkSelector extends StatelessWidget {
           margin: EdgeInsets.only(right: isLast ? 0 : 10),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: isSelected ? kSoft : Colors.white,
+            color: isSelected ? cSoft : cCard,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: isSelected ? kBlue : kBlue.withValues(alpha: 0.12),
@@ -112,7 +112,7 @@ class NetworkSelector extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: isSelected ? kBlue : kText,
+                        color: isSelected ? kBlue : cText,
                       ),
                     ),
                   ],

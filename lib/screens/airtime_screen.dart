@@ -101,7 +101,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: cCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -112,12 +112,12 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Confirm purchase',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: kText,
+                  color: cText,
                 ),
               ),
               const SizedBox(height: 16),
@@ -149,7 +149,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
           Text(label, style: TextStyle(color: Colors.grey.shade600)),
           Text(
             value,
-            style: const TextStyle(fontWeight: FontWeight.w700, color: kText),
+            style: TextStyle(fontWeight: FontWeight.w700, color: cText),
           ),
         ],
       ),
@@ -159,7 +159,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -225,7 +225,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
           margin: EdgeInsets.only(right: isLast ? 0 : 10),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? kSoft : Colors.white,
+            color: selected ? cSoft : cCard,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: selected ? kBlue : kBlue.withValues(alpha: 0.12),
@@ -267,7 +267,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: selected ? kBlue : kText,
+                        color: selected ? kBlue : cText,
                       ),
                     ),
                   ],
@@ -343,7 +343,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
                   margin: EdgeInsets.only(right: isLast ? 0 : 10),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
-                    color: selected ? kBlue : kSoft,
+                    color: selected ? kBlue : cSoft,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   alignment: Alignment.center,

@@ -209,7 +209,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
     final total = _total;
 
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -316,7 +316,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: kSoft,
+        color: cSoft,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
@@ -385,7 +385,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
         suffixIcon: _query.isEmpty
             ? null
             : IconButton(
-                icon: const Icon(Icons.close_rounded, color: kText),
+                icon: Icon(Icons.close_rounded, color: cText),
                 onPressed: () {
                   _searchController.clear();
                   setState(() {
@@ -394,7 +394,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
                 },
               ),
         filled: true,
-        fillColor: kSoft,
+        fillColor: cSoft,
         contentPadding: const EdgeInsets.symmetric(vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
@@ -497,7 +497,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: selected ? kBlue : kText,
+              color: selected ? kBlue : cText,
             ),
           ),
         ],
@@ -578,7 +578,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
           padding: const EdgeInsets.symmetric(vertical: 14),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? kBlue : kSoft,
+            color: selected ? kBlue : cSoft,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Text(
@@ -598,7 +598,7 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: kSoft,
+        color: cSoft,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -608,12 +608,12 @@ class _GiftCardsScreenState extends State<GiftCardsScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(e.key, style: const TextStyle(color: kText)),
+                Text(e.key, style: TextStyle(color: cText)),
                 Text(
                   e.value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: kText,
+                    color: cText,
                   ),
                 ),
               ],

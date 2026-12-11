@@ -35,14 +35,14 @@ class ServiceHeader extends StatelessWidget {
             height: 48,
             width: 48,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cCard,
               borderRadius: BorderRadius.circular(16),
               boxShadow: cardShadow(),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.arrow_back_ios_new_rounded,
               size: 18,
-              color: kText,
+              color: cText,
             ),
           ),
         ),
@@ -53,15 +53,15 @@ class ServiceHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: kText,
+                  color: cText,
                 ),
               ),
               Text(
                 subtitle,
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 13, color: cMuted),
               ),
             ],
           ),
@@ -91,7 +91,7 @@ class ServiceHeader extends StatelessWidget {
   }
 }
 
-// 2. Big banner under the header
+// 2. Big banner under the header (blue with white text: same in both themes)
 class ServiceHero extends StatelessWidget {
   final String tag;
   final String title;
@@ -186,7 +186,7 @@ class ServiceHero extends StatelessWidget {
   }
 }
 
-// 3. White card with an icon, a title, a short description and any content
+// 3. Card with an icon, a title, a short description and any content
 class SectionCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -206,7 +206,7 @@ class SectionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(28),
         boxShadow: cardShadow(),
       ),
@@ -219,7 +219,7 @@ class SectionCard extends StatelessWidget {
                 height: 46,
                 width: 46,
                 decoration: BoxDecoration(
-                  color: kSoft,
+                  color: cSoft,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(icon, color: kBlue),
@@ -231,18 +231,15 @@ class SectionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: kText,
+                        color: cText,
                       ),
                     ),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
+                      style: TextStyle(fontSize: 12, color: cMuted),
                     ),
                   ],
                 ),
@@ -297,11 +294,11 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
-// 5. Style for the text fields: soft blue background and an icon box
+// 5. Style for the text fields: soft background and an icon box
 InputDecoration softFieldDecoration(String hint, IconData icon) {
   return InputDecoration(
     hintText: hint,
-    hintStyle: TextStyle(color: Colors.grey.shade500),
+    hintStyle: TextStyle(color: cMuted),
     prefixIcon: Padding(
       padding: const EdgeInsets.all(8),
       child: Container(
@@ -315,7 +312,7 @@ InputDecoration softFieldDecoration(String hint, IconData icon) {
       ),
     ),
     filled: true,
-    fillColor: kSoft,
+    fillColor: cSoft,
     contentPadding: const EdgeInsets.symmetric(vertical: 18),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(18),
@@ -323,8 +320,8 @@ InputDecoration softFieldDecoration(String hint, IconData icon) {
     ),
   );
 }
-// 6. The confirmation panel that slides up from the bottom
 
+// 6. The confirmation panel that slides up from the bottom
 void showConfirmSheet(
   BuildContext context, {
   required Map<String, String> rows,
@@ -333,7 +330,7 @@ void showConfirmSheet(
 }) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: cCard,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(28),
@@ -348,10 +345,10 @@ void showConfirmSheet(
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
-                color: kText,
+                color: cText,
               ),
             ),
             const SizedBox(height: 16),
@@ -399,22 +396,22 @@ void showConfirmSheet(
   );
 }
 
-
 Widget _summaryRow(String label, String value) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey.shade600)),
+        Text(label, style: TextStyle(color: cMuted)),
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.w700, color: kText),
+          style: TextStyle(fontWeight: FontWeight.w700, color: cText),
         ),
       ],
     ),
   );
 }
+
 // 7. A tappable row that opens a picker (like a dropdown)
 class SelectRow extends StatelessWidget {
   final IconData icon;
@@ -437,7 +434,7 @@ class SelectRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: kSoft,
+          color: cSoft,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
@@ -458,20 +455,20 @@ class SelectRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
-                      color: kText,
+                      color: cText,
                     ),
                   ),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: cMuted),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.grey),
+            Icon(Icons.keyboard_arrow_down_rounded, color: cMuted),
             const SizedBox(width: 6),
           ],
         ),
@@ -491,7 +488,7 @@ void showOptionSheet(
 }) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: Colors.white,
+    backgroundColor: cCard,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -506,10 +503,10 @@ void showOptionSheet(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: kText,
+                  color: cText,
                 ),
               ),
             ),
@@ -518,9 +515,9 @@ void showOptionSheet(
                 leading: Icon(icon, color: kBlue),
                 title: Text(
                   options[i],
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: kText,
+                    color: cText,
                   ),
                 ),
                 trailing: i == selected
@@ -538,6 +535,7 @@ void showOptionSheet(
     },
   );
 }
+
 // 9. One service tile (icon + name). Used on the dashboard and More Services.
 class ServiceTile extends StatelessWidget {
   final String label;
@@ -562,7 +560,7 @@ class ServiceTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
         decoration: BoxDecoration(
-          color: flat ? kSoft : Colors.white,
+          color: flat ? cSoft : cCard,
           borderRadius: BorderRadius.circular(16),
           boxShadow: flat
               ? []
@@ -587,10 +585,10 @@ class ServiceTile extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: kText,
+                      color: cText,
                     ),
                   ),
                 ],

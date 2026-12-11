@@ -123,7 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final name = _nameController.text.trim();
 
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -203,7 +203,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(28),
         boxShadow: cardShadow(),
       ),
@@ -224,10 +224,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 12),
           Text(
             name.isEmpty ? 'Your name' : name,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: kText,
+              color: cText,
             ),
           ),
           const SizedBox(height: 2),
@@ -280,9 +280,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Text(
                 uid.length > 8 ? '${uid.substring(0, 8)}...' : uid,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: kText,
+                  color: cText,
                 ),
               ),
               const SizedBox(width: 6),
@@ -305,7 +305,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       label,
       Text(
         value,
-        style: const TextStyle(fontWeight: FontWeight.w700, color: kText),
+        style: TextStyle(fontWeight: FontWeight.w700, color: cText),
       ),
     );
   }

@@ -121,7 +121,7 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
   void _pickDisco() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: cCard,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -132,14 +132,14 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
             shrinkWrap: true,
             padding: const EdgeInsets.all(16),
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(8, 8, 8, 12),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
                 child: Text(
                   'Select company',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: kText,
+                    color: cText,
                   ),
                 ),
               ),
@@ -149,9 +149,9 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
                   leading: const Icon(Icons.apartment_rounded, color: kBlue),
                   title: Text(
                     _discos[i],
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: kText,
+                      color: cText,
                     ),
                   ),
                   trailing: selected
@@ -176,7 +176,7 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -234,7 +234,7 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
           child: Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: kSoft,
+              color: cSoft,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
@@ -255,10 +255,10 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
                     children: [
                       Text(
                         _discos[_selectedDisco],
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: kText,
+                          color: cText,
                         ),
                       ),
                       Text(
@@ -304,7 +304,7 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
           padding: const EdgeInsets.symmetric(vertical: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? kBlue : kSoft,
+            color: selected ? kBlue : cSoft,
             borderRadius: BorderRadius.circular(18),
             boxShadow: selected
                 ? [
@@ -320,7 +320,7 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
             text,
             style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: selected ? Colors.white : kText,
+              color: selected ? Colors.white : cText,
             ),
           ),
         ),
@@ -409,9 +409,9 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: kText,
+                color: cText,
               ),
             ),
           ),
@@ -456,7 +456,7 @@ class _ElectricityScreenState extends State<ElectricityScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: selected ? kBlue : kSoft,
+                        color: selected ? kBlue : cSoft,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(

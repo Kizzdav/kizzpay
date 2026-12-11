@@ -43,3 +43,19 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Node.js
+node_modules/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Private keys and credentials
+*.pem
+*.p12
+*.jks
+android/key.properties
+serviceAccount*.json
+*-service-account*.json

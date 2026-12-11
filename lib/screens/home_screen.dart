@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -16,6 +15,8 @@ import 'package:sign_in/services/kyc_service.dart';
 import 'package:sign_in/utils/app_colors.dart';
 import 'package:sign_in/utils/format.dart';
 import 'package:sign_in/utils/service_catalog.dart';
+import 'package:sign_in/utils/theme_controller.dart';
+import 'package:sign_in/services/wallet_service.dart';
 
 class _Promo {
   final String image;
@@ -24,7 +25,9 @@ class _Promo {
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final int initialTab;
+
+  const HomeScreen({super.key, this.initialTab = 0});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -37,6 +40,9 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<UserProfile?>? _profileSub;
   UserProfile? _profile;
 
+  StreamSubscription<WalletAccount>? _walletSub;
+  WalletAccount? _wallet;
+
   Stream<List<TxnItem>> _recentStream =
       Stream<List<TxnItem>>.value(const []);
 
@@ -46,14 +52,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _promoTimer;
 
   final List<_Promo> _promos = const [
-  _Promo('assets/images/kizzpay Bonus Rewards promo1.png'),
-  _Promo('assets/images/kizzpay Gift Cards promo2.png'),
-  _Promo('assets/images/kizzpay Foreign promo3.png'),
-];
+    _Promo('assets/images/kizzpay Bonus Rewards promo1.png'),
+    _Promo('assets/images/kizzpay Gift Cards promo2.png'),
+    _Promo('assets/images/kizzpay Foreign promo3.png'),
+  ];
+
+  Color get _muted => isDarkMode ? Colors.white60 : Colors.grey.shade600;
 
   @override
   void initState() {
     super.initState();
+
+    _currentIndex = widget.initialTab;
 
     // Refresh KYC without resetting the user's existing tier.
     KycService.refresh();
@@ -91,6 +101,22 @@ class _HomeScreenState extends State<HomeScreen> {
     _recentStream = TransactionService.watch(
       user.uid,
       limit: 3,
+    );
+
+    _walletSub = WalletService.watchWallet(
+      uid: user.uid,
+      currency: 'NGN',
+    ).listen(
+      (wallet) {
+        if (!mounted) return;
+
+        setState(() {
+          _wallet = wallet;
+        });
+      },
+      onError: (error) {
+        debugPrint('Wallet stream error: $error');
+      },
     );
   }
 
@@ -133,6 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _promoTimer?.cancel();
     _profileSub?.cancel();
+    _walletSub?.cancel();
     _promoController.dispose();
 
     super.dispose();
@@ -162,11 +189,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String get _balanceText {
-    final profile = _profile;
+    final wallet = _wallet;
 
-    if (profile == null) return '₦ --';
+    if (wallet == null) return '₦ --';
 
-    return nairaFromKobo(profile.balanceKobo);
+    return nairaFromKobo(wallet.availableKobo);
   }
 
   // ---------------------------------------------------------
@@ -199,7 +226,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: IndexedStack(
           index: _currentIndex,
@@ -266,28 +293,28 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               RichText(
-                text: const TextSpan(
-                  style: TextStyle(
+                text: TextSpan(
+                  style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w900,
                   ),
                   children: [
                     TextSpan(
                       text: 'Kizz',
-                      style: TextStyle(color: kText),
+                      style: TextStyle(color: cText),
                     ),
-                    TextSpan(
+                    const TextSpan(
                       text: 'Pay',
                       style: TextStyle(color: kBlue),
                     ),
                   ],
                 ),
               ),
-              const Text(
+              Text(
                 'Pay Smart. Live Better.',
                 style: TextStyle(
                   fontSize: 11,
-                  color: kText,
+                  color: cText,
                 ),
               ),
             ],
@@ -357,7 +384,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: Colors.green,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.white,
+                      color: cBg,
                       width: 2,
                     ),
                   ),
@@ -371,7 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ---------------------------------------------------------
-  // WALLET CARD
+  // WALLET CARD (blue card with white text: same in both themes)
   // ---------------------------------------------------------
 
   Widget _walletCard() {
@@ -561,10 +588,10 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
-            color: kText,
+            color: cText,
           ),
         ),
 
@@ -707,7 +734,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _transactions() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -754,7 +781,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (i != items.length - 1)
                   Divider(
                     height: 1,
-                    color: Colors.grey.shade200,
+                    color: isDarkMode
+                        ? Colors.white12
+                        : Colors.grey.shade200,
                   ),
               ],
             ],
@@ -771,7 +800,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Text(
           text,
           style: TextStyle(
-            color: Colors.grey.shade600,
+            color: _muted,
           ),
         ),
       ),
@@ -786,7 +815,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(24),
         ),
@@ -839,7 +868,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(
               icon,
               size: 26,
-              color: selected ? kBlue : kText,
+              color: selected ? kBlue : cText,
             ),
 
             const SizedBox(height: 2),
@@ -849,7 +878,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: selected ? kBlue : kText,
+                color: selected ? kBlue : cText,
               ),
             ),
 
@@ -907,7 +936,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: selected ? kBlue : kText,
+                color: selected ? kBlue : cText,
               ),
             ),
           ],
@@ -924,9 +953,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return Center(
       child: Text(
         '$title - coming soon',
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 18,
-          color: kText,
+          color: cText,
         ),
       ),
     );

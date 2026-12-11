@@ -1,0 +1,69 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A user can access only their own profile.
+    match /users/{userId} {
+      allow read: if request.auth != null
+                  && request.auth.uid == userId;
+
+      // Registration can create the initial profile.
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.keys()
+                         .hasOnly(['name', 'email', 'balanceKobo', 'createdAt'])
+                    && request.resource.data.name is string
+                    && request.resource.data.email is string
+                    && request.resource.data.balanceKobo == 0;
+
+      // Users can update only their name and phone.
+      allow update: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.diff(resource.data)
+                         .affectedKeys()
+                         .hasOnly(['name', 'phone'])
+                    && request.resource.data.name is string
+                    && request.resource.data.phone is string;
+
+      allow delete: if false;
+
+      match /wallets/{currency} {
+        allow read: if request.auth != null
+                    && request.auth.uid == userId;
+
+        // TEMPORARY: remove once a Cloud Function creates wallets.
+        allow create: if request.auth != null
+                      && request.auth.uid == userId
+                      && currency == 'NGN'
+                      && request.resource.data.keys().hasOnly(
+                           ['currency', 'balanceKobo', 'availableKobo',
+                            'pendingKobo', 'status'])
+                      && request.resource.data.currency == 'NGN'
+                      && request.resource.data.balanceKobo == 0
+                      && request.resource.data.availableKobo == 0
+                      && request.resource.data.pendingKobo == 0
+                      && request.resource.data.status == 'active';
+
+        allow update, delete: if false;
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if request.auth != null
+                    && request.auth.uid == userId;
+        allow write: if false;
+      }
+    }
+  }
+  match /feedback/{id} {
+  allow create: if request.auth != null
+                && request.resource.data.keys()
+                     .hasOnly(['uid', 'message', 'createdAt'])
+                && request.resource.data.uid == request.auth.uid
+                && request.resource.data.message is string
+                && request.resource.data.message.size() > 0
+                && request.resource.data.message.size() <= 1000
+                && request.resource.data.createdAt == request.time;
+  allow read, update, delete: if false;
+}
+}

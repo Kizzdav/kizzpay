@@ -116,7 +116,7 @@ class _DataScreenState extends State<DataScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -212,7 +212,7 @@ Widget _planGrid() {
             vertical: 8,
           ),
           decoration: BoxDecoration(
-            color: selected ? kBlue : kSoft,
+            color: selected ? kBlue : cSoft,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: selected ? kBlue : Colors.transparent,
@@ -228,7 +228,7 @@ Widget _planGrid() {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: selected ? Colors.white : kText,
+                  color: selected ? Colors.white : cText,
                 ),
               ),
               const SizedBox(height: 3),

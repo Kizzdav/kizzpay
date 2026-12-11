@@ -96,7 +96,7 @@ class _PaymentSecurityScreenState extends State<PaymentSecurityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
+      backgroundColor: cBg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -139,9 +139,9 @@ class _PaymentSecurityScreenState extends State<PaymentSecurityScreen> {
                             : (kIsWeb
                                 ? 'Not available in the browser'
                                 : 'No fingerprint set up on this phone'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: kText,
+                          color: cText,
                         ),
                       ),
                     ),
