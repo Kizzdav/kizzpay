@@ -47,6 +47,8 @@ class _HomeScreenState extends State<HomeScreen> {
   WalletAccount? _wallet;
 
   final SharedCatalogService _catalog = SharedCatalogService();
+  late final Stream<List<CatalogServiceRecord>> _servicesStream =
+      _catalog.watchServices();
   StreamSubscription<List<PromotionRecord>>? _promoSub;
   List<PromotionRecord> _adminPromos = [];
   bool _hasDashboardPromoConfig = false;
@@ -658,7 +660,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _servicesGrid() {
     return StreamBuilder<List<CatalogServiceRecord>>(
-      stream: _catalog.watchServices(),
+      stream: _servicesStream,
       builder: (context, snapshot) {
         if (snapshot.hasError ||
             (snapshot.connectionState == ConnectionState.waiting &&
