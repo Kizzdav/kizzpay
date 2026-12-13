@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sign_in/models/shared_catalog_models.dart';
 import 'package:sign_in/reusable_widgets/network_selector.dart';
 import 'package:sign_in/reusable_widgets/service_widgets.dart';
+import 'package:sign_in/services/shared_catalog_service.dart';
 import 'package:sign_in/utils/app_colors.dart';
-
-class _Plan {
-  final String size;
-  final String validity;
-  final int price;
-
-  const _Plan(this.size, this.validity, this.price);
-}
 
 class DataScreen extends StatefulWidget {
   const DataScreen({super.key});
@@ -21,41 +15,16 @@ class DataScreen extends StatefulWidget {
 
 class _DataScreenState extends State<DataScreen> {
   final TextEditingController _phoneController = TextEditingController();
-  int _selectedNetwork = 0;
-  int? _selectedPlan;
+  final SharedCatalogService _catalog = SharedCatalogService();
 
-  // Sample plans only. Real plans and prices come from your VTU provider.
-  final Map<String, List<_Plan>> _plans = const {
-    'MTN': [
-      _Plan('500MB', '7 days', 500),
-      _Plan('1GB', '30 days', 800),
-      _Plan('2GB', '30 days', 1500),
-      _Plan('5GB', '30 days', 3500),
-    ],
-    'Airtel': [
-      _Plan('750MB', '14 days', 600),
-      _Plan('1.5GB', '30 days', 1000),
-      _Plan('3GB', '30 days', 1800),
-      _Plan('10GB', '30 days', 4000),
-    ],
-    'Glo': [
-      _Plan('1GB', '14 days', 500),
-      _Plan('2.5GB', '30 days', 1000),
-      _Plan('5GB', '30 days', 2000),
-      _Plan('10GB', '30 days', 3000),
-    ],
-    '9mobile': [
-      _Plan('1GB', '30 days', 800),
-      _Plan('2GB', '30 days', 1200),
-      _Plan('4.5GB', '30 days', 2000),
-      _Plan('11GB', '30 days', 4000),
-    ],
-  };
+  late final Stream<List<AirtimeNetworkRecord>> _networksStream =
+      _catalog.watchActiveAirtimeNetworks();
 
-  List<_Plan> get _currentPlans => _plans[kNetworks[_selectedNetwork].name]!;
+  String? _selectedNetworkId;
+  String? _selectedPlanId;
 
   bool get _canBuy =>
-      _phoneController.text.length == 11 && _selectedPlan != null;
+      _phoneController.text.length == 11 && _selectedPlanId != null;
 
   @override
   void dispose() {
@@ -69,45 +38,56 @@ class _DataScreenState extends State<DataScreen> {
     );
   }
 
-  void _onNetworkChanged(int index) {
-    setState(() {
-      _selectedNetwork = index;
-      _selectedPlan = null;
-    });
-  }
+  void _onPhoneChanged(String value, List<AirtimeNetworkRecord> networks) {
+    if (value.length < 4) return;
 
-  void _onPhoneChanged(String value) {
-    final detected = detectNetworkIndex(value);
-    setState(() {
-      if (detected != null && detected != _selectedNetwork) {
-        _selectedNetwork = detected;
-        _selectedPlan = null;
+    final matches = <({AirtimeNetworkRecord network, int length})>[];
+    for (final network in networks) {
+      for (final prefix in network.prefixes) {
+        final normalized = prefix.replaceAll(RegExp(r'\D'), '');
+        if (normalized.isNotEmpty && value.startsWith(normalized)) {
+          matches.add((network: network, length: normalized.length));
+        }
       }
-    });
+    }
+
+    if (matches.isEmpty) return;
+    matches.sort((a, b) => b.length.compareTo(a.length));
+    final detected = matches.first.network;
+
+    if (detected.id != _selectedNetworkId) {
+      setState(() {
+        _selectedNetworkId = detected.id;
+        _selectedPlanId = null;
+      });
+    }
   }
 
-  void _onContinue() {
+  void _onContinue(
+    AirtimeNetworkRecord network,
+    List<DataPlanRecord> plans,
+  ) {
     final phone = _phoneController.text.trim();
-
     final validPhone = RegExp(r'^0[789][01]\d{8}$').hasMatch(phone);
     if (!validPhone) {
       _showMessage('Enter a valid 11-digit phone number');
       return;
     }
-    final planIndex = _selectedPlan;
-    if (planIndex == null) {
+
+    final selectedPlan = plans.where((plan) => plan.id == _selectedPlanId).firstOrNull;
+    if (selectedPlan == null) {
       _showMessage('Please select a data plan');
       return;
     }
 
-    final plan = _currentPlans[planIndex];
     showConfirmSheet(
       context,
       rows: {
-        'Network': kNetworks[_selectedNetwork].name,
+        'Network': network.name,
         'Phone number': phone,
-        'Data plan': '${plan.size} (${plan.validity})',
-        'Price': '₦${plan.price}',
+        'Data plan': selectedPlan.dataAmount,
+        'Validity': selectedPlan.validity,
+        'Price': '₦${selectedPlan.price}',
       },
       onConfirm: () => _showMessage('Demo only: no money was charged yet'),
     );
@@ -118,143 +98,205 @@ class _DataScreenState extends State<DataScreen> {
     return Scaffold(
       backgroundColor: cBg,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            const ServiceHeader(
-              title: 'Buy Data',
-              subtitle: 'Affordable data bundles',
-              icon: Icons.language_rounded,
-            ),
-            const SizedBox(height: 18),
-            const ServiceHero(
-              tag: 'DATA DEALS',
-              title: 'Data Bundles',
-              subtitle: 'Stay connected with plans for every network.',
-              icon: Icons.wifi_rounded,
-            ),
-            const SizedBox(height: 18),
-            SectionCard(
-              icon: Icons.cell_tower_rounded,
-              title: 'Select Network',
-              subtitle: 'Auto-detect works when you type number',
-              child: NetworkSelector(
-                selected: _selectedNetwork,
-                onChanged: _onNetworkChanged,
+        child: StreamBuilder<List<AirtimeNetworkRecord>>(
+          stream: _networksStream,
+          builder: (context, networkSnapshot) {
+            if (networkSnapshot.hasError) {
+              return _stateMessage('Could not load networks. Check your connection and try again.');
+            }
+            if (networkSnapshot.connectionState == ConnectionState.waiting && !networkSnapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final networks = networkSnapshot.data ?? const <AirtimeNetworkRecord>[];
+            if (networks.isEmpty) {
+              return _stateMessage('No active mobile networks are configured yet.');
+            }
+
+            final selectedNetwork = networks.cast<AirtimeNetworkRecord?>().firstWhere(
+              (network) => network?.id == _selectedNetworkId,
+              orElse: () => networks.first,
+            )!;
+
+            return StreamBuilder<List<DataPlanRecord>>(
+              stream: _catalog.watchActiveDataPlans(
+                networkId: selectedNetwork.id,
+                networkCode: selectedNetwork.code,
               ),
-            ),
-            const SizedBox(height: 18),
-            SectionCard(
-              icon: Icons.phone_android_rounded,
-              title: 'Phone Number',
-              subtitle: 'Who should receive the data?',
-              child: TextField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(11),
-                ],
-                onChanged: _onPhoneChanged,
-                decoration:
-                    softFieldDecoration('Phone Number', Icons.phone_android),
-              ),
-            ),
-            const SizedBox(height: 18),
-            SectionCard(
-              icon: Icons.data_usage_rounded,
-              title: 'Choose a Plan',
-              subtitle: 'Plans for ${kNetworks[_selectedNetwork].name}',
-              child: _planGrid(),
-            ),
-            const SizedBox(height: 22),
-            PrimaryButton(
-              label: 'Buy Data',
-              icon: Icons.lock_rounded,
-              onPressed: _canBuy ? _onContinue : null,
-            ),
-          ],
+              builder: (context, planSnapshot) {
+                if (planSnapshot.hasError) {
+                  return _stateMessage('Could not load data plans. Please try again later.');
+                }
+
+                final plans = planSnapshot.data ?? const <DataPlanRecord>[];
+
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  children: [
+                    const ServiceHeader(
+                      title: 'Buy Data',
+                      subtitle: 'Affordable data bundles',
+                      icon: Icons.language_rounded,
+                    ),
+                    const SizedBox(height: 18),
+                    const ServiceHero(
+                      tag: 'DATA DEALS',
+                      title: 'Data Bundles',
+                      subtitle: 'Choose from plans managed by KizzPay.',
+                      icon: Icons.wifi_rounded,
+                    ),
+                    const SizedBox(height: 18),
+                    SectionCard(
+                      icon: Icons.cell_tower_rounded,
+                      title: 'Select Network',
+                      subtitle: 'Only active providers are available.',
+                      child: SharedNetworkSelector(
+                        networks: networks,
+                        selectedNetworkId: selectedNetwork.id,
+                        onChanged: (network) {
+                          setState(() {
+                            _selectedNetworkId = network.id;
+                            _selectedPlanId = null;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    SectionCard(
+                      icon: Icons.phone_android_rounded,
+                      title: 'Phone Number',
+                      subtitle: 'Who should receive the data?',
+                      child: TextField(
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(11),
+                        ],
+                        onChanged: (value) => _onPhoneChanged(value, networks),
+                        decoration: softFieldDecoration('Phone Number', Icons.phone_android),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    SectionCard(
+                      icon: Icons.data_usage_rounded,
+                      title: 'Choose a Plan',
+                      subtitle: 'Plans for ${selectedNetwork.name}',
+                      child: planSnapshot.connectionState == ConnectionState.waiting && !planSnapshot.hasData
+                          ? const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          : plans.isEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 20),
+                                  child: Text(
+                                    'No active data plans for ${selectedNetwork.name} yet.',
+                                    style: TextStyle(color: cMuted),
+                                  ),
+                                )
+                              : _planGrid(plans),
+                    ),
+                    const SizedBox(height: 22),
+                    PrimaryButton(
+                      label: 'Buy Data',
+                      icon: Icons.lock_rounded,
+                      onPressed: _canBuy && plans.any((plan) => plan.id == _selectedPlanId)
+                          ? () => _onContinue(selectedNetwork, plans)
+                          : null,
+                    ),
+                  ],
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 
+  Widget _stateMessage(String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Text(message, textAlign: TextAlign.center, style: TextStyle(color: cText)),
+      ),
+    );
+  }
 
-Widget _planGrid() {
-  final plans = _currentPlans;
+  Widget _planGrid(List<DataPlanRecord> plans) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: plans.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        childAspectRatio: 1.3,
+      ),
+      itemBuilder: (context, index) {
+        final plan = plans[index];
+        final selected = _selectedPlanId == plan.id;
 
-  return GridView.builder(
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    itemCount: plans.length,
-    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: 2,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-
-      // Taller cards to prevent vertical overflow
-      childAspectRatio: 1.3,
-    ),
-    itemBuilder: (context, index) {
-      final plan = plans[index];
-      final selected = _selectedPlan == index;
-
-      return GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedPlan = index;
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 8,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? kBlue : cSoft,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected ? kBlue : Colors.transparent,
-              width: 1.5,
+        return GestureDetector(
+          onTap: () => setState(() => _selectedPlanId = plan.id),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? kBlue : cSoft,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: selected ? kBlue : Colors.transparent,
+                width: 1.5,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  plan.dataAmount,
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: selected ? Colors.white : cText,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  plan.validity,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: selected ? Colors.white70 : Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '₦${plan.price}',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : kBlue,
+                  ),
+                ),
+                if (plan.featured) ...[
+                  const SizedBox(height: 3),
+                  const Text(
+                    'HOT DEAL',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.orange,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                plan.size,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? Colors.white : cText,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                plan.validity,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: selected
-                      ? Colors.white70
-                      : Colors.grey.shade600,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                '₦${plan.price}',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : kBlue,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
+        );
+      },
+    );
+  }
 }
