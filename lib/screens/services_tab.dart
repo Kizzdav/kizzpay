@@ -38,8 +38,13 @@ class ServicesTab extends StatelessWidget {
           return _buildStaticCatalogue(context);
         }
 
+        final visibleRecords = records
+            .where((record) =>
+                record.status == 'active' || record.status == 'coming_soon')
+            .toList();
+
         final grouped = <String, List<ServiceItem>>{};
-        for (final record in records) {
+        for (final record in visibleRecords) {
           final route = _routeFor(record.name);
           final canOpen = record.status == 'active' && route?.page != null;
           final item = ServiceItem(
@@ -61,6 +66,14 @@ class ServicesTab extends StatelessWidget {
           children: [
             _heading(context),
             const SizedBox(height: 18),
+            if (groups.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Text(
+                  'No services are currently available.',
+                  style: TextStyle(color: cText),
+                ),
+              ),
             for (final group in groups) ...[
               _section(context, group, grouped[group]!),
               const SizedBox(height: 18),
