@@ -194,6 +194,14 @@ class _HomeScreenState extends State<HomeScreen> {
   // Keep the existing card visible without reading or inventing a balance.
   String get _balanceText => '₦ --';
 
+  void _showWalletUnavailable() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Wallet services are not connected yet. No money can be moved.'),
+      ),
+    );
+  }
+
   // ---------------------------------------------------------
   // NAVIGATION
   // ---------------------------------------------------------
@@ -509,7 +517,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Expanded(
                       child: ElevatedButton.icon(
-                        onPressed: () {},
+                        onPressed: _showWalletUnavailable,
                         icon: const Icon(
                           Icons.account_balance_wallet_rounded,
                           size: 18,
@@ -536,7 +544,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () {},
+                        onPressed: _showWalletUnavailable,
                         icon: const Icon(
                           Icons.send_rounded,
                           size: 18,
