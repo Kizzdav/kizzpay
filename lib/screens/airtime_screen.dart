@@ -1,16 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sign_in/models/shared_catalog_models.dart';
+import 'package:sign_in/reusable_widgets/network_selector.dart';
 import 'package:sign_in/reusable_widgets/service_widgets.dart';
+import 'package:sign_in/services/shared_catalog_service.dart';
 import 'package:sign_in/utils/app_colors.dart';
-
-
-class _Network {
-  final String name;
-  final Color color;
-  final String logo;
-
-  const _Network(this.name, this.color, this.logo);
-}
 
 class AirtimeScreen extends StatefulWidget {
   const AirtimeScreen({super.key});
@@ -22,36 +16,17 @@ class AirtimeScreen extends StatefulWidget {
 class _AirtimeScreenState extends State<AirtimeScreen> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
-  int _selectedNetwork = 0;
+  final SharedCatalogService _catalog = SharedCatalogService();
 
-  final List<_Network> _networks = const [
-    _Network('MTN', Color(0xFFFFC107), 'assets/images/mtn.png'),
-    _Network('Airtel', Color(0xFFE53935), 'assets/images/airtel.png'),
-    _Network('Glo', Color(0xFF2EAD4B), 'assets/images/glo.png'),
-    _Network('9mobile', Color(0xFF0B6B30), 'assets/images/9mobile.png'),
-  ];
+  late final Stream<List<AirtimeNetworkRecord>> _networksStream =
+      _catalog.watchActiveAirtimeNetworks();
 
-  // Common Nigerian prefixes. Please double-check this list before launch.
-  final Map<String, List<String>> _prefixes = const {
-    'MTN': [
-      '0703', '0704', '0706', '0803', '0806', '0810', '0813', '0814',
-      '0816', '0903', '0906', '0913', '0916',
-    ],
-    'Airtel': [
-      '0701', '0708', '0802', '0808', '0812', '0901', '0902', '0904',
-      '0907', '0912',
-    ],
-    'Glo': ['0705', '0805', '0807', '0811', '0815', '0905', '0915'],
-    '9mobile': ['0809', '0817', '0818', '0908', '0909'],
-  };
-
+  String? _selectedNetworkId;
   final List<int> _quickAmounts = const [100, 200, 500, 1000];
 
   bool get _canBuy {
     final amount = int.tryParse(_amountController.text.trim());
-    return _phoneController.text.length == 11 &&
-        amount != null &&
-        amount >= 50;
+    return _phoneController.text.length == 11 && amount != null && amount >= 50;
   }
 
   @override
@@ -61,16 +36,22 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
     super.dispose();
   }
 
-  void _detectNetwork(String phone) {
+  void _detectNetwork(String phone, List<AirtimeNetworkRecord> networks) {
     if (phone.length < 4) return;
-    final prefix = phone.substring(0, 4);
-    for (int i = 0; i < _networks.length; i++) {
-      final list = _prefixes[_networks[i].name]!;
-      if (list.contains(prefix)) {
-        _selectedNetwork = i;
-        return;
+    final matches = <({AirtimeNetworkRecord network, int length})>[];
+
+    for (final network in networks) {
+      for (final prefix in network.prefixes) {
+        final normalized = prefix.replaceAll(RegExp(r'\D'), '');
+        if (normalized.isNotEmpty && phone.startsWith(normalized)) {
+          matches.add((network: network, length: normalized.length));
+        }
       }
     }
+
+    if (matches.isEmpty) return;
+    matches.sort((a, b) => b.length.compareTo(a.length));
+    _selectedNetworkId = matches.first.network.id;
   }
 
   void _showMessage(String text) {
@@ -79,7 +60,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
     );
   }
 
-  void _onContinue() {
+  void _onContinue(AirtimeNetworkRecord network) {
     final phone = _phoneController.text.trim();
     final amount = int.tryParse(_amountController.text.trim());
 
@@ -93,66 +74,14 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
       return;
     }
 
-    _showConfirmSheet(phone, amount);
-  }
-
-  void _showConfirmSheet(String phone, int amount) {
-    final network = _networks[_selectedNetwork];
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: cCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Confirm purchase',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: cText,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _summaryRow('Network', network.name),
-              _summaryRow('Phone number', phone),
-              _summaryRow('Amount', '₦$amount'),
-              const SizedBox(height: 20),
-              PrimaryButton(
-                label: 'Confirm',
-                icon: Icons.lock_rounded,
-                onPressed: () {
-                  Navigator.pop(sheetContext);
-                  _showMessage('Demo only: no money was charged yet');
-                },
-              ),
-            ],
-          ),
-        );
+    showConfirmSheet(
+      context,
+      rows: {
+        'Network': network.name,
+        'Phone number': phone,
+        'Amount': '₦$amount',
       },
-    );
-  }
-
-  Widget _summaryRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(color: Colors.grey.shade600)),
-          Text(
-            value,
-            style: TextStyle(fontWeight: FontWeight.w700, color: cText),
-          ),
-        ],
-      ),
+      onConfirm: () => _showMessage('Demo only: no money was charged yet'),
     );
   }
 
@@ -161,144 +90,83 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
     return Scaffold(
       backgroundColor: cBg,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            const ServiceHeader(
-              title: 'Buy Airtime',
-              subtitle: 'Instant mobile top-up',
-              icon: Icons.phone_android_rounded,
-            ),
-            const SizedBox(height: 18),
-            const ServiceHero(
-              tag: 'FAST TOP-UP',
-              title: 'Airtime Recharge',
-              subtitle: 'Buy airtime instantly for all major networks.',
-              icon: Icons.phone_iphone_rounded,
-            ),
-            const SizedBox(height: 18),
-            SectionCard(
-              icon: Icons.cell_tower_rounded,
-              title: 'Select Network',
-              subtitle: 'Auto-detect works when you type number',
-              child: _networkRow(),
-            ),
-            const SizedBox(height: 18),
-            SectionCard(
-              icon: Icons.receipt_long_rounded,
-              title: 'Recharge Details',
-              subtitle: 'Enter recipient and amount',
-              child: _detailsForm(),
-            ),
-            const SizedBox(height: 22),
-            PrimaryButton(
-              label: 'Buy Airtime',
-              icon: Icons.lock_rounded,
-              onPressed: _canBuy ? _onContinue : null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+        child: StreamBuilder<List<AirtimeNetworkRecord>>(
+          stream: _networksStream,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return _stateMessage('Could not load networks. Check your connection and try again.');
+            }
+            if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-  Widget _networkRow() {
-    return Row(
-      children: List.generate(_networks.length, (i) => _networkTile(i)),
-    );
-  }
+            final networks = snapshot.data ?? const <AirtimeNetworkRecord>[];
+            if (networks.isEmpty) {
+              return _stateMessage('No active airtime networks are available yet. Please check back later.');
+            }
 
-  Widget _networkTile(int i) {
-    final network = _networks[i];
-    final selected = i == _selectedNetwork;
-    final isLast = i == _networks.length - 1;
+            final selectedNetwork = networks.cast<AirtimeNetworkRecord?>().firstWhere(
+              (network) => network?.id == _selectedNetworkId,
+              orElse: () => networks.first,
+            )!;
 
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedNetwork = i;
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: EdgeInsets.only(right: isLast ? 0 : 10),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? cSoft : cCard,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: selected ? kBlue : kBlue.withValues(alpha: 0.12),
-              width: 2,
-            ),
-          ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: Column(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        network.logo,
-                        height: 44,
-                        width: 44,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return CircleAvatar(
-                            radius: 22,
-                            backgroundColor: network.color,
-                            child: Text(
-                              network.name[0],
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      network.name,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: selected ? kBlue : cText,
-                      ),
-                    ),
-                  ],
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              children: [
+                const ServiceHeader(
+                  title: 'Buy Airtime',
+                  subtitle: 'Instant mobile top-up',
+                  icon: Icons.phone_android_rounded,
                 ),
-              ),
-              if (selected)
-                Positioned(
-                  top: -4,
-                  right: 2,
-                  child: Container(
-                    height: 20,
-                    width: 20,
-                    decoration: const BoxDecoration(
-                      color: kBlue,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      size: 14,
-                      color: Colors.white,
-                    ),
+                const SizedBox(height: 18),
+                const ServiceHero(
+                  tag: 'FAST TOP-UP',
+                  title: 'Airtime Recharge',
+                  subtitle: 'Buy airtime instantly for all active networks.',
+                  icon: Icons.phone_iphone_rounded,
+                ),
+                const SizedBox(height: 18),
+                SectionCard(
+                  icon: Icons.cell_tower_rounded,
+                  title: 'Select Network',
+                  subtitle: 'Auto-detect uses prefixes configured by KizzPay.',
+                  child: SharedNetworkSelector(
+                    networks: networks,
+                    selectedNetworkId: selectedNetwork.id,
+                    onChanged: (network) => setState(() => _selectedNetworkId = network.id),
                   ),
                 ),
-            ],
-          ),
+                const SizedBox(height: 18),
+                SectionCard(
+                  icon: Icons.receipt_long_rounded,
+                  title: 'Recharge Details',
+                  subtitle: 'Enter recipient and amount',
+                  child: _detailsForm(networks),
+                ),
+                const SizedBox(height: 22),
+                PrimaryButton(
+                  label: 'Buy Airtime',
+                  icon: Icons.lock_rounded,
+                  onPressed: _canBuy ? () => _onContinue(selectedNetwork) : null,
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _detailsForm() {
+  Widget _stateMessage(String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Text(message, textAlign: TextAlign.center, style: TextStyle(color: cText)),
+      ),
+    );
+  }
+
+  Widget _detailsForm(List<AirtimeNetworkRecord> networks) {
     return Column(
       children: [
         TextField(
@@ -309,9 +177,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
             LengthLimitingTextInputFormatter(11),
           ],
           onChanged: (value) {
-            setState(() {
-              _detectNetwork(value);
-            });
+            setState(() => _detectNetwork(value, networks));
           },
           decoration: softFieldDecoration('Phone Number', Icons.phone_android),
         ),
@@ -320,9 +186,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
           controller: _amountController,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          onChanged: (_) {
-            setState(() {});
-          },
+          onChanged: (_) => setState(() {}),
           decoration: softFieldDecoration('Amount', Icons.payments_outlined),
         ),
         const SizedBox(height: 14),
@@ -333,11 +197,7 @@ class _AirtimeScreenState extends State<AirtimeScreen> {
             final isLast = i == _quickAmounts.length - 1;
             return Expanded(
               child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _amountController.text = '$value';
-                  });
-                },
+                onTap: () => setState(() => _amountController.text = '$value'),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   margin: EdgeInsets.only(right: isLast ? 0 : 10),
