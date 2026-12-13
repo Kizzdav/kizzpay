@@ -16,11 +16,13 @@ class ServicesTab extends StatelessWidget {
   const ServicesTab({super.key});
 
   static final SharedCatalogService _catalog = SharedCatalogService();
+  static final Stream<List<CatalogServiceRecord>> _servicesStream =
+      _catalog.watchServices();
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<CatalogServiceRecord>>(
-      stream: _catalog.watchServices(),
+      stream: _servicesStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return _buildStaticCatalogue(context);
