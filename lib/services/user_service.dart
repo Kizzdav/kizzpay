@@ -32,15 +32,23 @@ class UserService {
     return _db.collection('users').doc(uid);
   }
 
+  static DateTime? _readDate(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is String) return DateTime.tryParse(value);
+    return null;
+  }
+
   static UserProfile? _fromData(Map<String, dynamic>? data) {
     if (data == null) return null;
-    final created = data['createdAt'];
+
     return UserProfile(
-      name: (data['name'] as String?) ?? '',
+      name: (data['name'] as String?) ??
+          (data['fullName'] as String?) ??
+          '',
       balanceKobo: (data['balanceKobo'] as num?)?.toInt() ?? 0,
       phone: (data['phone'] as String?) ?? '',
       email: (data['email'] as String?) ?? '',
-      createdAt: created is Timestamp ? created.toDate() : null,
+      createdAt: _readDate(data['createdAt']),
       kycTier: (data['kycTier'] as num?)?.toInt() ?? 0,
       referralCount: (data['referralCount'] as num?)?.toInt() ?? 0,
       referralEarnedKobo: (data['referralEarnedKobo'] as num?)?.toInt() ?? 0,
@@ -48,35 +56,39 @@ class UserService {
     );
   }
 
+  /// Creates the customer profile expected by the shared KizzPay project.
+  ///
+  /// Wallet documents are intentionally not created here. The shared project
+  /// does not yet expose a secure wallet-creation flow or wallet write rules.
   static Future<void> createProfile(User user, String name) async {
-  final userRef = _doc(user.uid);
-  final batch = _db.batch();
-
-  batch.set(userRef, {
-    'name': name,
-    'email': user.email,
-    'balanceKobo': 0,
-    'createdAt': FieldValue.serverTimestamp(),
-  });
-
-  batch.set(userRef.collection('wallets').doc('NGN'), {
-    'currency': 'NGN',
-    'balanceKobo': 0,
-    'availableKobo': 0,
-    'pendingKobo': 0,
-    'status': 'active',
-  });
-
-  await batch.commit();
-}
+    final cleanName = name.trim();
+    await _doc(user.uid).set({
+      'uid': user.uid,
+      'fullName': cleanName,
+      // Keep the legacy mobile field so the existing Flutter UI still works.
+      'name': cleanName,
+      'email': (user.email ?? '').trim().toLowerCase(),
+      'role': 'customer',
+      'emailVerified': user.emailVerified,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
 
   static Future<void> ensureProfile(User user) async {
     final snap = await _doc(user.uid).get();
     if (snap.exists) return;
-    final name = (user.displayName != null && user.displayName!.isNotEmpty)
-        ? user.displayName!
+
+    final name = (user.displayName != null && user.displayName!.trim().isNotEmpty)
+        ? user.displayName!.trim()
         : (user.email?.split('@').first ?? 'User');
+
     await createProfile(user, name);
+  }
+
+  static Future<void> syncEmailVerification(User user) async {
+    await _doc(user.uid).update({
+      'emailVerified': user.emailVerified,
+    });
   }
 
   static Stream<UserProfile?> watch(String uid) {
@@ -88,12 +100,17 @@ class UserService {
     return _fromData(snap.data());
   }
 
-  // The rules allow only these two fields to change.
+  // Keep both name fields synchronized for the web and mobile clients.
   static Future<void> updateProfile(
     String uid, {
     required String name,
     required String phone,
   }) async {
-    await _doc(uid).update({'name': name, 'phone': phone});
+    final cleanName = name.trim();
+    await _doc(uid).update({
+      'name': cleanName,
+      'fullName': cleanName,
+      'phone': phone.trim(),
+    });
   }
 }
