@@ -49,8 +49,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final SharedCatalogService _catalog = SharedCatalogService();
   StreamSubscription<List<PromotionRecord>>? _promoSub;
   List<PromotionRecord> _adminPromos = [];
+  bool _hasDashboardPromoConfig = false;
 
-  int get _promoCount => _adminPromos.isNotEmpty
+  int get _promoCount => _hasDashboardPromoConfig
       ? _adminPromos.length
       : _promos.length;
 
@@ -141,7 +142,8 @@ class _HomeScreenState extends State<HomeScreen> {
       (promotions) {
         if (!mounted) return;
         setState(() {
-          _adminPromos = promotions;
+          _hasDashboardPromoConfig = promotions.isNotEmpty;
+          _adminPromos = promotions.where((promotion) => promotion.active).toList();
           if (_promoIndex >= _promoCount) _promoIndex = 0;
         });
         if (_promoController.hasClients && _promoIndex == 0) {
@@ -692,7 +694,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // ---------------------------------------------------------
 
   Widget _promoCarousel() {
-    final hasAdminPromos = _adminPromos.isNotEmpty;
+    if (_promoCount == 0) return const SizedBox.shrink();
+    final hasAdminPromos = _hasDashboardPromoConfig;
 
     return Column(
       children: [
