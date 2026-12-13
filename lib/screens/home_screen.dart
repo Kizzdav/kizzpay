@@ -657,8 +657,43 @@ class _HomeScreenState extends State<HomeScreen> {
   // ---------------------------------------------------------
 
   Widget _servicesGrid() {
-    final quick = kServices.where((s) => s.quick).toList();
+    return StreamBuilder<List<CatalogServiceRecord>>(
+      stream: _catalog.watchServices(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError ||
+            (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) ||
+            (snapshot.hasData && snapshot.data!.isEmpty)) {
+          return _quickServicesGrid(kServices.where((item) => item.quick).toList());
+        }
 
+        final records = snapshot.data ?? const <CatalogServiceRecord>[];
+        final quick = <ServiceItem>[];
+
+        for (final record in records) {
+          if (record.status != 'active' && record.status != 'coming_soon') {
+            continue;
+          }
+          final route = _routeForCatalogService(record.name);
+          if (route == null || !route.quick) continue;
+
+          final canOpen = record.status == 'active' && route.page != null;
+          quick.add(ServiceItem(
+            record.name,
+            route.icon,
+            route.group,
+            page: canOpen ? route.page : null,
+            quick: true,
+            minTier: route.minTier,
+          ));
+        }
+
+        return _quickServicesGrid(quick);
+      },
+    );
+  }
+
+  Widget _quickServicesGrid(List<ServiceItem> quick) {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -679,14 +714,32 @@ class _HomeScreenState extends State<HomeScreen> {
         }
 
         final item = quick[index];
-
         return ServiceTile(
           label: item.name,
           icon: item.icon,
+          soon: item.soon,
           onTap: () => openService(context, item),
         );
       },
     );
+  }
+
+  ServiceItem? _routeForCatalogService(String name) {
+    final key = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final aliases = <String, String>{
+      'mobiledata': 'data',
+      'gaming': 'games',
+      'sportsbetting': 'betting',
+      'tvsubscription': 'cabletv',
+      'cabletelevision': 'cabletv',
+    };
+    final wanted = aliases[key] ?? key;
+
+    for (final item in kServices) {
+      final itemKey = item.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      if (itemKey == wanted) return item;
+    }
+    return null;
   }
 
   // ---------------------------------------------------------
