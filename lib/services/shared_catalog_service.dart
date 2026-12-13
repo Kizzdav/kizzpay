@@ -15,9 +15,7 @@ class SharedCatalogService {
     return _firestore.collection('serviceCatalog').snapshots().map((snapshot) {
       final records = snapshot.docs
           .map(CatalogServiceRecord.fromDocument)
-          .where((item) =>
-              item.name.isNotEmpty &&
-              (item.status == 'active' || item.status == 'coming_soon'))
+          .where((item) => item.name.isNotEmpty)
           .toList();
 
       records.sort((a, b) {
