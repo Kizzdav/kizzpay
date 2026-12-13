@@ -39,8 +39,6 @@ class _DataScreenState extends State<DataScreen> {
   }
 
   void _onPhoneChanged(String value, List<AirtimeNetworkRecord> networks) {
-    if (value.length < 4) return;
-
     final matches = <({AirtimeNetworkRecord network, int length})>[];
     for (final network in networks) {
       for (final prefix in network.prefixes) {
@@ -51,16 +49,15 @@ class _DataScreenState extends State<DataScreen> {
       }
     }
 
-    if (matches.isEmpty) return;
     matches.sort((a, b) => b.length.compareTo(a.length));
-    final detected = matches.first.network;
+    final detected = matches.isEmpty ? null : matches.first.network;
 
-    if (detected.id != _selectedNetworkId) {
-      setState(() {
+    setState(() {
+      if (detected != null && detected.id != _selectedNetworkId) {
         _selectedNetworkId = detected.id;
         _selectedPlanId = null;
-      });
-    }
+      }
+    });
   }
 
   void _onContinue(
@@ -74,7 +71,13 @@ class _DataScreenState extends State<DataScreen> {
       return;
     }
 
-    final selectedPlan = plans.where((plan) => plan.id == _selectedPlanId).firstOrNull;
+    DataPlanRecord? selectedPlan;
+    for (final plan in plans) {
+      if (plan.id == _selectedPlanId) {
+        selectedPlan = plan;
+        break;
+      }
+    }
     if (selectedPlan == null) {
       _showMessage('Please select a data plan');
       return;
