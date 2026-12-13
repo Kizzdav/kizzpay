@@ -7,19 +7,15 @@ import 'package:sign_in/models/shared_catalog_models.dart';
 import 'package:sign_in/services/shared_catalog_service.dart';
 
 import 'package:sign_in/reusable_widgets/service_widgets.dart';
-import 'package:sign_in/reusable_widgets/txn_widgets.dart';
 import 'package:sign_in/screens/history_screen.dart';
 import 'package:sign_in/screens/profile_screen.dart';
 import 'package:sign_in/screens/settings_screen.dart';
 import 'package:sign_in/screens/services_tab.dart';
-import 'package:sign_in/services/transaction_service.dart';
 import 'package:sign_in/services/user_service.dart';
 import 'package:sign_in/services/kyc_service.dart';
 import 'package:sign_in/utils/app_colors.dart';
-import 'package:sign_in/utils/format.dart';
 import 'package:sign_in/utils/service_catalog.dart';
 import 'package:sign_in/utils/theme_controller.dart';
-import 'package:sign_in/services/wallet_service.dart';
 
 class _Promo {
   final String image;
@@ -113,26 +109,6 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
 
-    _recentStream = TransactionService.watch(
-      user.uid,
-      limit: 3,
-    );
-
-    _walletSub = WalletService.watchWallet(
-      uid: user.uid,
-      currency: 'NGN',
-    ).listen(
-      (wallet) {
-        if (!mounted) return;
-
-        setState(() {
-          _wallet = wallet;
-        });
-      },
-      onError: (error) {
-        debugPrint('Wallet stream error: $error');
-      },
-    );
   }
 
   // ---------------------------------------------------------
@@ -191,7 +167,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _promoTimer?.cancel();
     _profileSub?.cancel();
-    _walletSub?.cancel();
     _promoSub?.cancel();
     _promoController.dispose();
 
@@ -221,13 +196,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return user?.email?.split('@').first ?? 'there';
   }
 
-  String get _balanceText {
-    final wallet = _wallet;
-
-    if (wallet == null) return '₦ --';
-
-    return nairaFromKobo(wallet.availableKobo);
-  }
+  // The shared Firebase project does not yet expose a secure wallet ledger.
+  // Keep the existing card visible without reading or inventing a balance.
+  String get _balanceText => '₦ --';
 
   // ---------------------------------------------------------
   // NAVIGATION
@@ -934,51 +905,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      child: StreamBuilder<List<TxnItem>>(
-        stream: _recentStream,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return _txnMessage('Could not load transactions');
-          }
-
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(
-                child: SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                  ),
-                ),
-              ),
-            );
-          }
-
-          final items = snapshot.data ?? [];
-
-          if (items.isEmpty) {
-            return _txnMessage('No transactions yet');
-          }
-
-          return Column(
-            children: [
-              for (int i = 0; i < items.length; i++) ...[
-                TxnRow(item: items[i]),
-
-                if (i != items.length - 1)
-                  Divider(
-                    height: 1,
-                    color: isDarkMode
-                        ? Colors.white12
-                        : Colors.grey.shade200,
-                  ),
-              ],
-            ],
-          );
-        },
+      child: _txnMessage(
+        'Transaction history will appear after secure wallet services are connected.',
       ),
     );
   }
