@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'package:sign_in/models/shared_catalog_models.dart';
+import 'package:sign_in/services/shared_catalog_service.dart';
+
 import 'package:sign_in/reusable_widgets/service_widgets.dart';
 import 'package:sign_in/reusable_widgets/txn_widgets.dart';
 import 'package:sign_in/screens/history_screen.dart';
@@ -43,6 +46,14 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<WalletAccount>? _walletSub;
   WalletAccount? _wallet;
 
+  final SharedCatalogService _catalog = SharedCatalogService();
+  StreamSubscription<List<PromotionRecord>>? _promoSub;
+  List<PromotionRecord> _adminPromos = [];
+
+  int get _promoCount => _adminPromos.isNotEmpty
+      ? _adminPromos.length
+      : _promos.length;
+
   Stream<List<TxnItem>> _recentStream =
       Stream<List<TxnItem>>.value(const []);
 
@@ -68,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Refresh KYC without resetting the user's existing tier.
     KycService.refresh();
 
+    _loadPromotions();
     _startPromoTimer();
     _loadUserData();
   }
@@ -124,15 +136,31 @@ class _HomeScreenState extends State<HomeScreen> {
   // PROMO CAROUSEL
   // ---------------------------------------------------------
 
-  void _startPromoTimer() {
-    if (_promos.length < 2) return;
+  void _loadPromotions() {
+    _promoSub = _catalog.watchPromotions(page: 'dashboard').listen(
+      (promotions) {
+        if (!mounted) return;
+        setState(() {
+          _adminPromos = promotions;
+          if (_promoIndex >= _promoCount) _promoIndex = 0;
+        });
+        if (_promoController.hasClients && _promoIndex == 0) {
+          _promoController.jumpToPage(0);
+        }
+      },
+      onError: (error) {
+        debugPrint('Dashboard promotions stream error: $error');
+      },
+    );
+  }
 
+  void _startPromoTimer() {
     _promoTimer = Timer.periodic(
       const Duration(seconds: 4),
       (_) {
-        if (!mounted || !_promoController.hasClients) return;
+        if (!mounted || !_promoController.hasClients || _promoCount < 2) return;
 
-        final next = (_promoIndex + 1) % _promos.length;
+        final next = (_promoIndex + 1) % _promoCount;
 
         _promoController.animateToPage(
           next,
@@ -160,6 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _promoTimer?.cancel();
     _profileSub?.cancel();
     _walletSub?.cancel();
+    _promoSub?.cancel();
     _promoController.dispose();
 
     super.dispose();
@@ -663,42 +692,145 @@ class _HomeScreenState extends State<HomeScreen> {
   // ---------------------------------------------------------
 
   Widget _promoCarousel() {
+    final hasAdminPromos = _adminPromos.isNotEmpty;
+
     return Column(
       children: [
         SizedBox(
           height: 190,
           child: PageView.builder(
             controller: _promoController,
-            itemCount: _promos.length,
+            itemCount: _promoCount,
             onPageChanged: _onPromoChanged,
             itemBuilder: (context, index) {
-              return _promoCard(_promos[index]);
+              return hasAdminPromos
+                  ? _adminPromoCard(_adminPromos[index])
+                  : _promoCard(_promos[index]);
             },
           ),
         ),
-
         const SizedBox(height: 10),
-
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(_promos.length, (index) {
+          children: List.generate(_promoCount, (index) {
             final active = index == _promoIndex;
-
             return AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               margin: const EdgeInsets.symmetric(horizontal: 3),
               height: 8,
               width: active ? 22 : 8,
               decoration: BoxDecoration(
-                color: active
-                    ? kBlue
-                    : kBlue.withValues(alpha: 0.25),
+                color: active ? kBlue : kBlue.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(4),
               ),
             );
           }),
         ),
       ],
+    );
+  }
+
+  Widget _adminPromoCard(PromotionRecord promo) {
+    final hasImage = promo.imageUrl.startsWith('https://') ||
+        promo.imageUrl.startsWith('http://');
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasImage)
+            Image.network(
+              promo.imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _promoFallback(promo),
+            )
+          else
+            _promoFallback(promo),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Colors.black.withValues(alpha: 0.78),
+                  Colors.black.withValues(alpha: 0.08),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  promo.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  promo.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                if (promo.description.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    promo.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ],
+                if (promo.action.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    promo.action,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _promoFallback(PromotionRecord promo) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [kBlue, kDarkBlue],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.all(24),
+      child: const Icon(
+        Icons.campaign_rounded,
+        color: Colors.white24,
+        size: 88,
+      ),
     );
   }
 
