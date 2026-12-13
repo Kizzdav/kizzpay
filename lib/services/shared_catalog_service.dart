@@ -96,8 +96,7 @@ class SharedCatalogService {
     return _firestore.collection('promotions').snapshots().map((snapshot) {
       final records = snapshot.docs
           .map(PromotionRecord.fromDocument)
-          .where((item) =>
-              item.active && item.title.isNotEmpty && item.appearsOn(page))
+          .where((item) => item.title.isNotEmpty && item.appearsOn(page))
           .toList()
         ..sort((a, b) => a.order.compareTo(b.order));
       return records;
