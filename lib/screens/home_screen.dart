@@ -39,9 +39,6 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<UserProfile?>? _profileSub;
   UserProfile? _profile;
 
-  StreamSubscription<WalletAccount>? _walletSub;
-  WalletAccount? _wallet;
-
   final SharedCatalogService _catalog = SharedCatalogService();
   late final Stream<List<CatalogServiceRecord>> _servicesStream =
       _catalog.watchServices();
@@ -52,9 +49,6 @@ class _HomeScreenState extends State<HomeScreen> {
   int get _promoCount => _hasDashboardPromoConfig
       ? _adminPromos.length
       : _promos.length;
-
-  Stream<List<TxnItem>> _recentStream =
-      Stream<List<TxnItem>>.value(const []);
 
   final PageController _promoController = PageController();
 
