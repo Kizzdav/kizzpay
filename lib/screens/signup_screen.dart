@@ -1,8 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:sign_in/screens/verify_email_screen.dart';
-import 'package:sign_in/reusable_widgets/reusable_widget.dart';
-import 'package:sign_in/utils/color_utils.dart';
 import 'package:sign_in/utils/auth_errors.dart';
 import 'package:sign_in/services/user_service.dart';
 
