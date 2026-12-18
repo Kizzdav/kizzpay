@@ -28,9 +28,7 @@ class UserProfile {
 class UserService {
   static final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  static DocumentReference<Map<String, dynamic>> _doc(String uid) {
-    return _db.collection('users').doc(uid);
-  }
+  static DocumentReference<Map<String, dynamic>> _doc(String uid) => _db.collection('users').doc(uid);
 
   static DateTime? _readDate(dynamic value) {
     if (value is Timestamp) return value.toDate();
@@ -40,11 +38,8 @@ class UserService {
 
   static UserProfile? _fromData(Map<String, dynamic>? data) {
     if (data == null) return null;
-
     return UserProfile(
-      name: (data['name'] as String?) ??
-          (data['fullName'] as String?) ??
-          '',
+      name: (data['name'] as String?) ?? (data['fullName'] as String?) ?? '',
       balanceKobo: (data['balanceKobo'] as num?)?.toInt() ?? 0,
       phone: (data['phone'] as String?) ?? '',
       email: (data['email'] as String?) ?? '',
@@ -56,61 +51,43 @@ class UserService {
     );
   }
 
-  /// Creates the customer profile expected by the shared KizzPay project.
-  ///
-  /// Wallet documents are intentionally not created here. The shared project
-  /// does not yet expose a secure wallet-creation flow or wallet write rules.
-  static Future<void> createProfile(User user, String name) async {
+  static Future<void> createProfile(User user, String name, {String phone = ''}) async {
     final cleanName = name.trim();
     await _doc(user.uid).set({
       'uid': user.uid,
       'fullName': cleanName,
-      // Keep the legacy mobile field so the existing Flutter UI still works.
       'name': cleanName,
       'email': (user.email ?? '').trim().toLowerCase(),
+      'phone': phone.trim(),
       'role': 'customer',
       'emailVerified': user.emailVerified,
-      'createdAt': FieldValue.serverTimestamp(),
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
     });
   }
 
   static Future<void> ensureProfile(User user) async {
     final snap = await _doc(user.uid).get();
     if (snap.exists) return;
-
     final name = (user.displayName != null && user.displayName!.trim().isNotEmpty)
         ? user.displayName!.trim()
         : (user.email?.split('@').first ?? 'User');
-
     await createProfile(user, name);
   }
 
   static Future<void> syncEmailVerification(User user) async {
-    await _doc(user.uid).update({
-      'emailVerified': user.emailVerified,
-    });
+    await _doc(user.uid).update({'emailVerified': user.emailVerified});
   }
 
-  static Stream<UserProfile?> watch(String uid) {
-    return _doc(uid).snapshots().map((snap) => _fromData(snap.data()));
-  }
+  static Stream<UserProfile?> watch(String uid) =>
+      _doc(uid).snapshots().map((snap) => _fromData(snap.data()));
 
   static Future<UserProfile?> fetch(String uid) async {
     final snap = await _doc(uid).get();
     return _fromData(snap.data());
   }
 
-  // Keep both name fields synchronized for the web and mobile clients.
-  static Future<void> updateProfile(
-    String uid, {
-    required String name,
-    required String phone,
-  }) async {
+  static Future<void> updateProfile(String uid, {required String name, required String phone}) async {
     final cleanName = name.trim();
-    await _doc(uid).update({
-      'name': cleanName,
-      'fullName': cleanName,
-      'phone': phone.trim(),
-    });
+    await _doc(uid).update({'name': cleanName, 'fullName': cleanName, 'phone': phone.trim()});
   }
 }
