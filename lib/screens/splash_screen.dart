@@ -5,6 +5,7 @@ import 'package:sign_in/screens/home_screen.dart';
 import 'package:sign_in/screens/signin_screen.dart';
 import 'package:sign_in/screens/verify_email_screen.dart';
 import 'package:sign_in/screens/welcome_screen.dart';
+import 'package:sign_in/services/user_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -50,10 +51,21 @@ class _SplashScreenState extends State<SplashScreen>
       final refreshed = FirebaseAuth.instance.currentUser;
       if (refreshed == null) {
         destination = const WelcomeScreen();
-      } else if (!refreshed.emailVerified) {
-        destination = const VerifyEmailScreen();
       } else {
-        destination = const HomeScreen();
+        try {
+          await UserService.ensureProfile(refreshed);
+        } catch (error) {
+          debugPrint('KizzPay startup profile check failed: $error');
+          destination = const SigninScreen();
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => destination),
+          );
+          return;
+        }
+        destination = refreshed.emailVerified
+            ? const HomeScreen()
+            : const VerifyEmailScreen();
       }
     }
 
