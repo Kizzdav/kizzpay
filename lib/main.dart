@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'package:sign_in/screens/signin_screen.dart';
+import 'package:sign_in/screens/splash_screen.dart';
 import 'package:sign_in/utils/app_colors.dart';
 import 'package:sign_in/utils/theme_controller.dart';
 
@@ -23,19 +23,22 @@ class MainApp extends StatelessWidget {
       valueListenable: ThemeController.mode,
       builder: (context, mode, _) {
         return MaterialApp(
-          // New key = the whole app rebuilds, so every screen picks up the new colours.
           debugShowCheckedModeBanner: false,
           title: 'KizzPay',
           themeMode: mode,
-          theme: ThemeData(primarySwatch: Colors.blue),
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: kBlue),
+            useMaterial3: true,
+          ),
           darkTheme: ThemeData(
             brightness: Brightness.dark,
             colorScheme: ColorScheme.fromSeed(
               seedColor: kBlue,
               brightness: Brightness.dark,
             ),
+            useMaterial3: true,
           ),
-          home: const SigninScreen(),
+          home: const SplashScreen(),
         );
       },
     );
