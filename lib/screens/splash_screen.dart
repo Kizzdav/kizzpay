@@ -1,9 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:sign_in/screens/biometric_unlock_screen.dart';
 import 'package:sign_in/screens/home_screen.dart';
 import 'package:sign_in/screens/signin_screen.dart';
 import 'package:sign_in/screens/verify_email_screen.dart';
 import 'package:sign_in/screens/welcome_screen.dart';
+import 'package:sign_in/services/pin_service.dart';
 import 'package:sign_in/services/user_service.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -62,9 +64,16 @@ class _SplashScreenState extends State<SplashScreen>
           );
           return;
         }
-        destination = refreshed.emailVerified
-            ? const HomeScreen()
-            : const VerifyEmailScreen();
+
+        if (!refreshed.emailVerified) {
+          destination = const VerifyEmailScreen();
+        } else {
+          final biometricEnabled = await PinService.biometricEnabled();
+          final biometricAvailable = await PinService.biometricAvailable();
+          destination = biometricEnabled && biometricAvailable
+              ? const BiometricUnlockScreen()
+              : const HomeScreen();
+        }
       }
     }
 
