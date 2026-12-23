@@ -3,23 +3,93 @@ import 'package:flutter/material.dart';
 import 'package:sign_in/reusable_widgets/service_widgets.dart';
 import 'package:sign_in/screens/kyc_screen.dart';
 import 'package:sign_in/services/kyc_service.dart';
+import 'package:sign_in/services/pin_service.dart';
 import 'package:sign_in/utils/app_colors.dart';
 
-class LoginSettingsScreen extends StatelessWidget {
+class LoginSettingsScreen extends StatefulWidget {
   const LoginSettingsScreen({super.key});
 
-  Future<void> _resetPassword(BuildContext context) async {
+  @override
+  State<LoginSettingsScreen> createState() => _LoginSettingsScreenState();
+}
+
+class _LoginSettingsScreenState extends State<LoginSettingsScreen> {
+  bool _biometricAvailable = false;
+  bool _biometricEnabled = false;
+  bool _checkingBiometrics = true;
+  bool _updatingBiometrics = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometrics();
+  }
+
+  Future<void> _loadBiometrics() async {
+    final available = await PinService.biometricAvailable();
+    final enabled = await PinService.biometricEnabled();
+    if (!mounted) return;
+    setState(() {
+      _biometricAvailable = available;
+      _biometricEnabled = available && enabled;
+      _checkingBiometrics = false;
+    });
+  }
+
+  Future<void> _setBiometrics(bool enabled) async {
+    if (_updatingBiometrics) return;
+
+    if (enabled) {
+      final verified = await PinService.authenticateBiometric(
+        'Verify your fingerprint to enable KizzPay biometric login',
+      );
+      if (!mounted) return;
+      if (!verified) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Fingerprint verification was not completed.')),
+        );
+        return;
+      }
+    }
+
+    setState(() => _updatingBiometrics = true);
+    try {
+      await PinService.setBiometricEnabled(enabled);
+      if (!mounted) return;
+      setState(() => _biometricEnabled = enabled);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(enabled
+              ? 'Fingerprint authentication enabled.'
+              : 'Fingerprint authentication disabled.'),
+        ),
+      );
+    } catch (error) {
+      debugPrint('Could not update biometric preference: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update fingerprint settings.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _updatingBiometrics = false);
+    }
+  }
+
+  Future<void> _resetPassword() async {
     final email = FirebaseAuth.instance.currentUser?.email;
     if (email == null) return;
 
-    final messenger = ScaffoldMessenger.of(context);
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-      messenger.showSnackBar(
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Password reset link sent to $email')),
       );
-    } catch (e) {
-      messenger.showSnackBar(
+    } catch (error) {
+      debugPrint('Password reset request failed: $error');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not send the link. Try again later.')),
       );
     }
@@ -51,17 +121,76 @@ class LoginSettingsScreen extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const KycScreen()),
+                      MaterialPageRoute(builder: (_) => const KycScreen()),
                     );
                   },
                 );
               },
             ),
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: cCard,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: cardShadow(),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    height: 48,
+                    width: 48,
+                    decoration: BoxDecoration(
+                      color: cSoft,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(Icons.fingerprint_rounded, color: kBlue),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Fingerprint login',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: cText,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _checkingBiometrics
+                              ? 'Checking device support...'
+                              : _biometricAvailable
+                                  ? 'Use your fingerprint for quicker access'
+                                  : 'Biometrics are not available on this device',
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_checkingBiometrics || _updatingBiometrics)
+                    const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else
+                    Switch.adaptive(
+                      value: _biometricEnabled,
+                      onChanged: _biometricAvailable ? _setBiometrics : null,
+                      activeTrackColor: kBlue,
+                    ),
+                ],
+              ),
+            ),
             _row(
               icon: Icons.password_rounded,
               title: 'Change Password',
               subtitle: 'We email you a reset link',
-              onTap: () => _resetPassword(context),
+              onTap: _resetPassword,
             ),
           ],
         ),
