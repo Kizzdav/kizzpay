@@ -108,7 +108,7 @@ class _SignupScreenState extends State<SignupScreen> {
             const SizedBox(height: 17),
             _label('Phone number'),
             TextFormField(controller: _phone, keyboardType: TextInputType.phone, style: const TextStyle(color: Colors.white), decoration: _decoration('080 0000 0000'),
-              validator: (v) { final p = (v ?? '').replaceAll(RegExp(r'[\s()-]'), ''); return RegExp(r'^\+?[0-9]{10,15}$').hasMatch(p) ? null : 'Enter a valid phone number.'; }),
+              validator: (v) { final p = (v ?? '').replaceAll(RegExp(r'[\\s()-]'), ''); return p.length == 11 && p.startsWith('0') && '789'.contains(p[1]) ? null : 'Enter a valid Nigerian mobile number (e.g. 08012345678).'; }),
             const SizedBox(height: 17),
             _label('Password'),
             TextFormField(controller: _password, obscureText: !_showPassword, style: const TextStyle(color: Colors.white), decoration: _decoration('At least 8 characters', suffix: IconButton(
