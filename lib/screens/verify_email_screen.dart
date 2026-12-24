@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:sign_in/screens/account_welcome_screen.dart';
+import 'package:sign_in/screens/pin_setup_screen.dart';
 import 'package:sign_in/screens/signin_screen.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
@@ -45,7 +45,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       // Do not try to update the protected emailVerified Firestore field from the customer app.
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(context,
-        MaterialPageRoute(builder: (_) => const AccountWelcomeScreen()), (_) => false);
+        MaterialPageRoute(builder: (_) => const PinSetupScreen()), (_) => false);
     } catch (e) {
       debugPrint('KizzPay email verification check failed: $e');
       if (mounted) setState(() => _message = 'Unable to check verification right now. Please try again.');
