@@ -36,7 +36,7 @@ class AccountWelcomeScreen extends StatelessWidget {
               textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFA8B2D0), fontSize: 16, height: 1.5)),
             const Spacer(),
             SizedBox(width: double.infinity, height: 56, child: ElevatedButton(
-              onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const BiometricSetupScreen(destination: HomeScreen())),
+              onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const BiometricSetupScreen(destination: HomeScreen()))),
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF3168F5), foregroundColor: Colors.white, elevation: 8,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               child: const Text('Continue to KizzPay', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
