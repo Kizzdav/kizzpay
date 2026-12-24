@@ -62,7 +62,11 @@ class _SignupScreenState extends State<SignupScreen> {
       final name = _name.text.trim();
       await user.updateDisplayName(name);
       await UserService.createProfile(user, name, phone: _phone.text.trim());
-      try {\n        await user.sendEmailVerification();\n      } on FirebaseAuthException catch (e) {\n        debugPrint('KizzPay verification email could not be sent: ${e.code}');\n      }
+      try {
+        await user.sendEmailVerification();
+      } on FirebaseAuthException catch (e) {
+        debugPrint('KizzPay verification email could not be sent: ${e.code}');
+      }
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const VerifyEmailScreen()));
     } on FirebaseAuthException catch (e) {
