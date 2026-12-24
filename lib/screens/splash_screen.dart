@@ -20,23 +20,27 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _fade;
   late final Animation<double> _scale;
+  late final Animation<double> _rotation;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1100),
-    )..forward();
-    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _scale = Tween<double>(begin: .86, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutBack),
+      duration: const Duration(milliseconds: 1800),
+    )..repeat();
+    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
+    _scale = Tween<double>(begin: .92, end: 1.04).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+    _rotation = Tween<double>(begin: -.035, end: .035).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
     );
     _continueAfterSplash();
   }
 
   Future<void> _continueAfterSplash() async {
-    await Future<void>.delayed(const Duration(milliseconds: 2300));
+    await Future<void>.delayed(const Duration(milliseconds: 2400));
     if (!mounted) return;
 
     final user = FirebaseAuth.instance.currentUser;
@@ -47,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen>
       try {
         await user.reload();
       } catch (_) {
-        // If refresh is temporarily unavailable, keep the existing session.
+        // Keep the persisted Firebase session if refresh is temporarily unavailable.
       }
       final refreshed = FirebaseAuth.instance.currentUser;
       if (refreshed == null) {
@@ -70,9 +74,20 @@ class _SplashScreenState extends State<SplashScreen>
         } else {
           final biometricEnabled = await PinService.biometricEnabled();
           final biometricAvailable = await PinService.biometricAvailable();
-          destination = biometricEnabled && biometricAvailable
-              ? const BiometricUnlockScreen()
-              : const HomeScreen();
+          if (biometricEnabled && biometricAvailable) {
+            var displayName = refreshed.displayName?.trim() ?? '';
+            try {
+              final profile = await UserService.fetch(refreshed.uid);
+              if (profile != null && profile.name.trim().isNotEmpty) {
+                displayName = profile.name.trim();
+              }
+            } catch (error) {
+              debugPrint('Could not load saved display name: $error');
+            }
+            destination = BiometricUnlockScreen(userName: displayName);
+          } else {
+            destination = const HomeScreen();
+          }
         }
       }
     }
@@ -107,70 +122,73 @@ class _SplashScreenState extends State<SplashScreen>
               opacity: _fade,
               child: ScaleTransition(
                 scale: _scale,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 94,
-                      height: 94,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      padding: const EdgeInsets.all(15),
-                      child: Image.asset(
-                        'assets/images/kizzpay_logo_transparent.png',
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.account_balance_wallet_rounded,
-                          color: Colors.white,
-                          size: 58,
+                child: AnimatedBuilder(
+                  animation: _rotation,
+                  builder: (context, child) => Transform.rotate(
+                    angle: _rotation.value,
+                    child: child,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 104,
+                        height: 104,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF5794FF), Color(0xFF2149D8)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(32),
+                          border: Border.all(color: Colors.white30),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x663166F5),
+                              blurRadius: 34,
+                              offset: Offset(0, 14),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'K',
+                          style: TextStyle(
+                            color: Color(0xFFFFE38B),
+                            fontSize: 66,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 22),
-                    const Text(
-                      'KizzPay',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: .4,
+                      const SizedBox(height: 24),
+                      const Text(
+                        'KizzPay',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .4,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Pay Smart. Live Better.',
-                      style: TextStyle(color: Colors.white70, fontSize: 15),
-                    ),
-                    const SizedBox(height: 38),
-                    const Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 9,
-                      runSpacing: 9,
-                      children: [
-                        _FeaturePill(icon: Icons.phone_android, label: 'Airtime'),
-                        _FeaturePill(icon: Icons.wifi, label: 'Data'),
-                        _FeaturePill(icon: Icons.card_giftcard, label: 'Gift cards'),
-                        _FeaturePill(icon: Icons.sports_esports, label: 'Gaming'),
-                      ],
-                    ),
-                    const SizedBox(height: 44),
-                    const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white70),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Your money, one wallet',
+                        style: TextStyle(color: Colors.white70, fontSize: 15),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Your everyday payments, made simpler.',
-                      style: TextStyle(color: Colors.white54, fontSize: 12),
-                    ),
-                  ],
+                      const SizedBox(height: 46),
+                      SizedBox(
+                        width: 110,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: const LinearProgressIndicator(
+                            minHeight: 5,
+                            backgroundColor: Color(0x443A4B75),
+                            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFFD166)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -192,30 +210,6 @@ class _SplashScreenState extends State<SplashScreen>
               blurRadius: 90,
               spreadRadius: 25,
             ),
-          ],
-        ),
-      );
-}
-
-class _FeaturePill extends StatelessWidget {
-  const _FeaturePill({required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .09),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: Colors.white12),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: const Color(0xFF82B1FF)),
-            const SizedBox(width: 6),
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
           ],
         ),
       );
