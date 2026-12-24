@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:sign_in/screens/home_screen.dart';
 import 'package:sign_in/screens/signup_screen.dart';
+import 'package:sign_in/screens/forgot_password_screen.dart';
 import 'package:sign_in/screens/verify_email_screen.dart';
 import 'package:sign_in/screens/biometric_setup_screen.dart';
 import 'package:sign_in/services/pin_service.dart';
@@ -341,7 +342,7 @@ class _SigninScreenState extends State<SigninScreen>
                           Align(
                             alignment: Alignment.centerRight,
                             child: TextButton(
-                              onPressed: _submitting ? null : _forgotPassword,
+                              onPressed: _submitting ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
                               child: const Text(
                                 'Forgot password?',
                                 style: TextStyle(color: Color(0xFF8AB3FF), fontWeight: FontWeight.w700),
