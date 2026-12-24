@@ -56,7 +56,6 @@ class UserService {
     await _doc(user.uid).set({
       'uid': user.uid,
       'fullName': cleanName,
-      'name': cleanName,
       'email': (user.email ?? '').trim().toLowerCase(),
       'phone': phone.trim(),
       'role': 'customer',
@@ -74,10 +73,6 @@ class UserService {
     await createProfile(user, name);
   }
 
-  static Future<void> syncEmailVerification(User user) async {
-    await _doc(user.uid).update({'emailVerified': user.emailVerified});
-  }
-
   static Stream<UserProfile?> watch(String uid) =>
       _doc(uid).snapshots().map((snap) => _fromData(snap.data()));
 
@@ -88,6 +83,6 @@ class UserService {
 
   static Future<void> updateProfile(String uid, {required String name, required String phone}) async {
     final cleanName = name.trim();
-    await _doc(uid).update({'name': cleanName, 'fullName': cleanName, 'phone': phone.trim()});
+    await _doc(uid).update({'fullName': cleanName, 'phone': phone.trim()});
   }
 }
