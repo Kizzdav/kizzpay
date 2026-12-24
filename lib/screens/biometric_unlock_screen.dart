@@ -5,7 +5,9 @@ import 'package:sign_in/screens/signin_screen.dart';
 import 'package:sign_in/services/pin_service.dart';
 
 class BiometricUnlockScreen extends StatefulWidget {
-  const BiometricUnlockScreen({super.key});
+  const BiometricUnlockScreen({super.key, this.userName = ''});
+
+  final String userName;
 
   @override
   State<BiometricUnlockScreen> createState() => _BiometricUnlockScreenState();
@@ -13,13 +15,31 @@ class BiometricUnlockScreen extends StatefulWidget {
 
 class _BiometricUnlockScreenState extends State<BiometricUnlockScreen> {
   bool _working = false;
+  bool _promptStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_promptStarted) {
+        _promptStarted = true;
+        _unlock();
+      }
+    });
+  }
 
   Future<void> _unlock() async {
     if (_working) return;
-    setState(() => _working = true);
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      _showMessage('Your saved session has expired. Please sign in with your password.');
+      await _goToPasswordLogin();
+      return;
+    }
 
+    setState(() => _working = true);
     final authenticated = await PinService.authenticateBiometric(
-      'Authenticate to unlock your KizzPay account',
+      'Unlock KizzPay for ${widget.userName.isEmpty ? 'your account' : widget.userName}',
     );
 
     if (!mounted) return;
@@ -32,15 +52,21 @@ class _BiometricUnlockScreenState extends State<BiometricUnlockScreen> {
     }
 
     setState(() => _working = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Fingerprint verification was not completed. Try again or use your password.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    _showMessage('Fingerprint verification was not completed. Try again or use your password.');
   }
 
-  Future<void> _usePassword() async {
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  Future<void> _goToPasswordLogin() async {
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -51,6 +77,10 @@ class _BiometricUnlockScreenState extends State<BiometricUnlockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final displayName = widget.userName.trim().isEmpty
+        ? 'Welcome back'
+        : 'Welcome back, ${widget.userName.trim()}';
+
     return Scaffold(
       backgroundColor: const Color(0xFF080D20),
       body: Container(
@@ -87,19 +117,19 @@ class _BiometricUnlockScreenState extends State<BiometricUnlockScreen> {
                     size: 112,
                   ),
                 ),
-                const SizedBox(height: 52),
-                const Text(
-                  'Unlock KizzPay',
+                const SizedBox(height: 44),
+                Text(
+                  displayName,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 28,
+                    fontSize: 27,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 const Text(
-                  'Use your fingerprint to securely unlock your account.',
+                  'Touch the fingerprint sensor to unlock your KizzPay account.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Color(0xFFA8B2D0),
@@ -137,7 +167,7 @@ class _BiometricUnlockScreenState extends State<BiometricUnlockScreen> {
                 ),
                 const SizedBox(height: 14),
                 TextButton(
-                  onPressed: _working ? null : _usePassword,
+                  onPressed: _working ? null : _goToPasswordLogin,
                   child: const Text(
                     'Use password instead',
                     style: TextStyle(
