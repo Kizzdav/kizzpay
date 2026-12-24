@@ -1,11 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:sign_in/screens/verify_email_screen.dart';
-import 'package:sign_in/utils/auth_errors.dart';
 import 'package:sign_in/services/user_service.dart';
+import 'package:sign_in/utils/auth_errors.dart';
 
 class SignupScreen extends StatefulWidget {
-  const SignupScreen({Key? key}) : super(key: key);
+  const SignupScreen({super.key});
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -13,175 +13,131 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
   bool _loading = false;
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
+  bool _showPassword = false;
+  bool _showConfirm = false;
+
+  static const _bg = Color(0xFF080D20);
+  static const _field = Color(0xFF151D3A);
+  static const _muted = Color(0xFFA8B2D0);
+  static const _blue = Color(0xFF3168F5);
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
+    _name.dispose(); _email.dispose(); _phone.dispose();
+    _password.dispose(); _confirm.dispose();
     super.dispose();
   }
 
-  Future<void> _signUp() async {
-    if (!_formKey.currentState!.validate() || _loading) return;
-    setState(() => _loading = true);
+  InputDecoration _decoration(String hint, {Widget? suffix}) => InputDecoration(
+    hintText: hint,
+    hintStyle: const TextStyle(color: Color(0xFF697493)),
+    filled: true, fillColor: _field, suffixIcon: suffix,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 17, vertical: 17),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF344268))),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: _blue, width: 1.4)),
+    errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFE45B68))),
+    focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFE45B68))),
+  );
 
+  Widget _label(String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+  );
+
+  Future<void> _createAccount() async {
+    if (_loading || !_formKey.currentState!.validate()) return;
+    setState(() => _loading = true);
     try {
       final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
+        email: _email.text.trim(), password: _password.text,
       );
       final user = credential.user;
       if (user == null) throw StateError('Firebase did not return the new account.');
-
-      final name = _nameController.text.trim();
-      final phone = _phoneController.text.trim();
-
+      final name = _name.text.trim();
       await user.updateDisplayName(name);
-      await UserService.createProfile(user, name, phone: phone);
-
-      try {
-        await user.sendEmailVerification();
-      } on FirebaseAuthException catch (error) {
-        debugPrint('KizzPay verification email could not be sent: ${error.code}');
-      }
-
+      await UserService.createProfile(user, name, phone: _phone.text.trim());
+      await user.sendEmailVerification();
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const VerifyEmailScreen()),
-      );
-    } on FirebaseAuthException catch (error) {
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const VerifyEmailScreen()));
+    } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(authErrorMessage(error.code))),
-      );
-    } catch (error) {
-      debugPrint('KizzPay signup/profile setup failed: $error');
+      _message(authErrorMessage(e.code));
+    } catch (e) {
+      debugPrint('KizzPay signup failed: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('We could not finish setting up your account. Please try again or contact support.')),
-      );
+      _message('We could not finish creating your account. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  InputDecoration _decoration(String label, IconData icon) => InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      );
+  void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(value), behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF202A49)),
+  );
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FC),
-      appBar: AppBar(
-        title: const Text('Create your account'),
-        backgroundColor: const Color(0xFFF5F7FC),
-        foregroundColor: const Color(0xFF10264D),
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
-                children: [
-                  const Text('Get started with KizzPay', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Color(0xFF10264D))),
-                  const SizedBox(height: 8),
-                  const Text('Create one account for your everyday digital payments.', style: TextStyle(color: Color(0xFF6B7890))),
-                  const SizedBox(height: 24),
-                  TextFormField(
-                    controller: _nameController,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: _decoration('Full name', Icons.person_outline),
-                    validator: (value) => (value == null || value.trim().length < 2) ? 'Enter your full name.' : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: _decoration('Email address', Icons.email_outlined),
-                    validator: (value) {
-                      final email = value?.trim() ?? '';
-                      return RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email) ? null : 'Enter a valid email address.';
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: _decoration('Phone number', Icons.phone_outlined).copyWith(
-                      helperText: 'Include your country code, e.g. +234...',
-                    ),
-                    validator: (value) {
-                      final phone = (value ?? '').replaceAll(RegExp(r'[\s()-]'), '');
-                      return RegExp(r'^\+?[0-9]{10,15}$').hasMatch(phone) ? null : 'Enter a valid phone number with country code.';
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    decoration: _decoration('Password', Icons.lock_outline).copyWith(
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                        icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                      ),
-                    ),
-                    validator: (value) => (value ?? '').length < 8 ? 'Use at least 8 characters.' : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _confirmPasswordController,
-                    obscureText: _obscureConfirmPassword,
-                    decoration: _decoration('Confirm password', Icons.lock_reset_outlined).copyWith(
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
-                        icon: Icon(_obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                      ),
-                    ),
-                    validator: (value) => value != _passwordController.text ? 'Passwords do not match.' : null,
-                  ),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    height: 54,
-                    child: ElevatedButton(
-                      onPressed: _loading ? null : _signUp,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1565FF),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: _loading
-                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Text('Create account', style: TextStyle(fontWeight: FontWeight.w700)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _bg,
+    body: Container(
+      decoration: const BoxDecoration(gradient: LinearGradient(
+        colors: [Color(0xFF101936), _bg, Color(0xFF050916)],
+        begin: Alignment.topCenter, end: Alignment.bottomCenter,
+      )),
+      child: SafeArea(child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Form(key: _formKey, child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 30, 24, 28),
+          children: [
+            const Text('Create account', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+            const SizedBox(height: 6),
+            const Text('Join KizzPay in a minute.', style: TextStyle(color: _muted, fontSize: 16)),
+            const SizedBox(height: 28),
+            _label('Full name'),
+            TextFormField(controller: _name, textCapitalization: TextCapitalization.words, style: const TextStyle(color: Colors.white), decoration: _decoration('Your full name'),
+              validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your full name.' : null),
+            const SizedBox(height: 17),
+            _label('Email'),
+            TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, autocorrect: false, style: const TextStyle(color: Colors.white), decoration: _decoration('you@example.com'),
+              validator: (v) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch((v ?? '').trim()) ? null : 'Enter a valid email address.'),
+            const SizedBox(height: 17),
+            _label('Phone number'),
+            TextFormField(controller: _phone, keyboardType: TextInputType.phone, style: const TextStyle(color: Colors.white), decoration: _decoration('080 0000 0000'),
+              validator: (v) { final p = (v ?? '').replaceAll(RegExp(r'[\s()-]'), ''); return RegExp(r'^\+?[0-9]{10,15}$').hasMatch(p) ? null : 'Enter a valid phone number.'; }),
+            const SizedBox(height: 17),
+            _label('Password'),
+            TextFormField(controller: _password, obscureText: !_showPassword, style: const TextStyle(color: Colors.white), decoration: _decoration('At least 8 characters', suffix: IconButton(
+              onPressed: () => setState(() => _showPassword = !_showPassword),
+              icon: Icon(_showPassword ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: _muted))),
+              validator: (v) => (v ?? '').length < 8 ? 'Use at least 8 characters.' : null),
+            const SizedBox(height: 17),
+            _label('Confirm password'),
+            TextFormField(controller: _confirm, obscureText: !_showConfirm, style: const TextStyle(color: Colors.white), decoration: _decoration('At least 8 characters', suffix: IconButton(
+              onPressed: () => setState(() => _showConfirm = !_showConfirm),
+              icon: Icon(_showConfirm ? Icons.visibility_off_rounded : Icons.visibility_rounded, color: _muted))),
+              validator: (v) => v != _password.text ? 'Passwords do not match.' : null),
+            const SizedBox(height: 26),
+            SizedBox(height: 56, child: ElevatedButton(
+              onPressed: _loading ? null : _createAccount,
+              style: ElevatedButton.styleFrom(backgroundColor: _blue, foregroundColor: Colors.white, elevation: 8,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              child: _loading ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                : const Text('Sign up', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            )),
+            const SizedBox(height: 28),
+            Center(child: Wrap(alignment: WrapAlignment.center, children: [
+              const Text('Already have an account? ', style: TextStyle(color: _muted)),
+              GestureDetector(onTap: () => Navigator.pop(context), child: const Text('Log in',
+                style: TextStyle(color: Color(0xFF8AB3FF), fontWeight: FontWeight.w800, decoration: TextDecoration.underline))),
+            ])),
+          ],
+        )),
+      ))),
+    ),
+  );
 }
